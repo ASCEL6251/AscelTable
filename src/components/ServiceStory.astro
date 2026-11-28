@@ -1,0 +1,61 @@
+---
+import { ArrowDown, ArrowRight, BellRing, ChartNoAxesCombined, ChefHat, CircleCheck, DoorOpen, QrCode, UtensilsCrossed, Volume2, VolumeX } from 'lucide-react';
+import DemoLink from './DemoLink';
+import '../styles/story.css';
+interface Props {demo:boolean}
+const {demo}=Astro.props;
+const moments=[
+  {chapter:'Arrival & ordering', title:'Every table. In service.', body:'Follow a guest from the front door to the last plate. See how Ascelstack Table connects the dining room, kitchen and owner.', icon:DoorOpen, screen:'Dining room', details:['Juniper House','A walkthrough of dinner service'], event:''},
+  {chapter:'Arrival & ordering', title:'An order from table 07.', body:'The guest sits down, scans the table QR and orders from the menu on their phone.', icon:QrCode, screen:'Guest menu', details:['Table 07 · Gnocchi','Order placed'], event:'Sent from the table'},
+  {chapter:'The kitchen', title:'The ticket reaches both teams.', body:'The owner sees the new order in the live dashboard. A chime alerts the chef as the kitchen ticket appears.', icon:BellRing, screen:'New order', details:['#107 · Table 07','Owner and kitchen notified'], event:'Kitchen chime'},
+  {chapter:'The kitchen', title:'The chef updates the ticket.', body:'The chef starts cooking and marks the order Preparing from their phone. The guest sees the update.', icon:ChefHat, screen:'Chef’s phone', details:['#107 · Table 07','Preparing → Ready'], event:'Status synced'},
+  {chapter:'Serving & sales', title:'Ready for the right table.', body:'The waiter checks Table 07, picks up the finished dish from the chef’s counter and carries it to the guest.', icon:UtensilsCrossed, screen:'Waiter dashboard', details:['#107 · Table 07','Ready to serve'], event:'Waiter notified'},
+  {chapter:'Serving & sales', title:'The owner sees the whole service.', body:'The owner reviews sales, orders and table activity in a single dashboard they can open from anywhere.', icon:ChartNoAxesCombined, screen:'Owner dashboard · Example', details:['$1,846.00 sales','24 orders served'], event:'Dinner service overview'},
+];
+---
+<section id="experience" class="service-story" aria-label="A walkthrough of restaurant service">
+  <div class="story-pin">
+    <div class="story-scene" data-story-scene>
+      <img class="story-fallback" src="/dining.webp" alt="" width="1700" height="1133" fetchpriority="high"/>
+    </div>
+    <div class="story-veil"></div>
+    <div class="story-container">
+      <div class="story-present">
+        <div class="story-copy">
+          {moments.map(({title,body,chapter},i)=><div data-story-copy={i} hidden={i!==0}>
+            <p class="eyebrow story-kicker"><span></span>{i===0?'Restaurant operations, in sync':chapter}</p>
+            {i===0?<h1>Every table.<br/><em>In service.</em></h1>:<h2>{title}</h2>}
+            <p>{body}</p>
+            {i===0&&<div class="story-start"><a class="button button-lime" href="/join">Create a workspace <ArrowRight size={17}/></a>{demo&&<DemoLink client:load/>}</div>}
+            {i===5&&<div class="story-start"><a class="button button-lime" href="#floor-plan">See the dashboard <ArrowDown size={17}/></a></div>}
+          </div>)}
+        </div>
+        <aside class="story-readout" aria-label="Scene details">
+          {moments.map(({icon:Icon,screen,details,event},i)=><div class="story-ticket" data-story-ticket={i} hidden={i!==0}>
+            <span class="story-ticket-icon"><Icon size={19}/></span>
+            <div><p>{screen}</p><strong>{details[0]}</strong><span data-story-guest-status={i===1?'':undefined} data-story-service-status={i===4?'':undefined}>{details[1]}</span>{event&&<small><CircleCheck size={13}/><span data-story-guest-event={i===1?'':undefined} data-story-service-event={i===4?'':undefined}>{event}</span></small>}</div>
+          </div>)}
+        </aside>
+      </div>
+      <div class="story-bottom" data-story-controls hidden>
+        <nav class="story-chapters" aria-label="Service chapters">
+          <button type="button" data-story-jump="0" aria-current="step">Arrival & ordering</button>
+          <button type="button" data-story-jump="1">The kitchen</button>
+          <button type="button" data-story-jump="2">Serving & sales</button>
+        </nav>
+        <div class="story-secondary">
+          <button type="button" class="story-sound" data-story-sound aria-pressed="false" hidden><span data-sound-muted><VolumeX size={17}/></span><span data-sound-on hidden><Volume2 size={17}/></span><span data-sound-label>Sound off</span></button>
+          <a href="#floor-plan">Skip to dashboard <ArrowDown size={15}/></a>
+        </div>
+      </div>
+      <div class="story-static-link"><a href="#floor-plan">Explore the platform <ArrowDown size={16}/></a></div>
+    </div>
+    <div class="story-intro" data-story-intro hidden aria-hidden="true"><span><img src="/mark.svg" width="38" height="38" alt=""/>Preparing the dining room</span></div>
+    <div class="story-progress" data-story-progress hidden aria-hidden="true"></div>
+  </div>
+</section>
+<script>
+  import { initializeStory } from '../lib/story/controller';
+  const story=document.querySelector<HTMLElement>('.service-story');
+  if(story)initializeStory(story);
+</script>

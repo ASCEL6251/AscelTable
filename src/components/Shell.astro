@@ -1,0 +1,18 @@
+---
+import '../styles/global.css';
+interface Props {title?:string; description?:string; theme?:string}
+const {title='Ascelstack Table',description='Restaurant operations, floor plans and table ordering in one workspace.',theme=''}=Astro.props;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content={description} />
+  <meta name="theme-color" content="#202923" />
+  <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>{title}</title>
+</head>
+<body class={theme}><slot /></body>
+</html>

@@ -1,0 +1,55 @@
+---
+import Shell from '../components/Shell.astro';
+import Brand from '../components/Brand.astro';
+import ServiceStory from '../components/ServiceStory.astro';
+import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, LayoutGrid, CircleDot, ChefHat, Grid2X2, Box, Bell } from 'lucide-react';
+const demo=!import.meta.env.PROD||process.env.ENABLE_DEMO==='1';
+const tables=[['01','on','round'],['02','',''],['03','','round'],['04','ready','long'],['05','',''],['06','on','round'],['07','',''],['08','','long']];
+---
+<Shell title="Ascelstack Table · A better-run dining room" theme="marketing">
+  <header class="site-header"><div class="site-width site-nav"><Brand/><nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#floor-plan">Floor plan</a><a href="#service">Service workflow</a></nav><div class="nav-actions"><a href="/login">Sign in</a><a class="button button-dark" href="/join">Get started <ArrowUpRight size={16}/></a></div></div></header>
+  <main>
+    <ServiceStory demo={demo}/>
+    <section id="floor-plan" class="floor-section">
+      <div class="site-width">
+        <div class="section-head"><div><p class="eyebrow green-label"><Layers3 size={17}/> The floor plan</p><h2>Your room, <i>live.</i></h2></div><p>Build your floor in 2D and walk it in 3D. See where guests are seated and which tables need attention as service unfolds.</p></div>
+        <div class="product-frame">
+          <div class="product-top"><div><img src="/mark.svg" width="28" height="28" alt=""/><strong>Juniper House</strong><span>Demo workspace</span></div><span class="live-pill"><i></i> Live service</span></div>
+          <div class="product-inner">
+            <aside class="preview-sidebar"><span class="active"><Grid2X2 size={16}/> Floor plan</span><span><CircleDot size={16}/> Tables</span><span><UtensilsCrossed size={16}/> Menu</span><span><ChefHat size={16}/> Kitchen</span></aside>
+            <div class="preview-main"><div class="preview-title"><strong>Dining room</strong><div><span class="selected"><LayoutGrid size={14}/> 2D Floor Plan</span><span><Box size={14}/> 3D Restaurant View</span></div></div><div class="preview-plan" aria-label="Sample floor plan with eight tables">
+              {tables.map(([n,state,shape])=><span class:list={['preview-table',state,shape]}><i></i><b>T{n}</b><i></i></span>)}
+            </div></div>
+            <aside class="preview-details"><strong>Table T04</strong><span class="live-pill"><i></i> Ready to serve</span><hr/><p>6 seats · Main dining</p><p>2× Burrata & heirloom tomato</p><Bell size={17}/></aside>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="service" class="service-section"><div class="site-width">
+      <div class="section-head"><div><p class="eyebrow green-label">The service workflow</p><h2>From scan <i>to serve.</i></h2></div></div>
+      <div class="service-grid">
+        <article><QrCode/><h3>Order at the table</h3><p>Guests scan their table’s QR, customize dishes, and follow the order from their browser.</p></article>
+        <article><ChefHat/><h3>Send tickets to the kitchen</h3><p>The kitchen sees quantities, options and notes, then updates each ticket as it moves through prep.</p></article>
+        <article><UtensilsCrossed/><h3>Keep the floor moving</h3><p>Waiters see assigned tables, service requests and ready orders. Owners can run the entire service from one workspace.</p></article>
+      </div>
+    </div></section>
+  </main>
+  <footer class="site-footer immersive-footer">
+    <img class="footer-image" src="/dining.webp" alt="" width="1700" height="1133" loading="lazy"/>
+    <div class="site-width">
+      <div class="footer-invitation">
+        <h2>Ready for service?</h2>
+        <a class="button button-lime" href="/join">Set up your restaurant <ArrowUpRight size={17}/></a>
+      </div>
+      <div class="footer-links">
+        <Brand/>
+        <nav aria-label="Footer navigation"><a href="#experience">The experience</a><a href="#floor-plan">Dashboard preview</a><a href="/login">Sign in</a></nav>
+      </div>
+      <details id="story-assets" class="footer-credits">
+        <summary>3D asset credits</summary>
+        <p><a href="https://polyfork.dev/asset/taverna-waiter-base">Taverna waiter by Polyfork</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Optimized for the web, with a custom tray, pose and animation timing.</p>
+        <p><a href="https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd">Maya locomotion</a> and <a href="https://www.innerscene.com/tools/library/3d-parts/seated-office-figure-79182d38">Seated office figure</a> by Innerscene, adapted from MakeHuman. <a href="https://grab3d.com/models/characters/chef-woman/">Female Chef</a> by Grab3D. <a href="https://polyhaven.com/a/wood_floor">Wood Floor</a> by Dimitrios Savva for Poly Haven. These assets are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+      </details>
+    </div>
+  </footer>
+</Shell>

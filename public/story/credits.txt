@@ -1,0 +1,21 @@
+Ascelstack Table landing story
+
+waiter.glb — Taverna waiter by Polyfork
+https://polyfork.dev/asset/taverna-waiter-base
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Optimized for the web. Scene uses a custom tray, pose and animation timing.
+
+guest.glb — Maya Locomotion Collection by Innerscene, adapted from MakeHuman
+https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd
+
+owner.glb — Seated office figure by Innerscene, adapted from MakeHuman
+https://www.innerscene.com/tools/library/3d-parts/seated-office-figure-79182d38
+
+chef.glb — Female Chef by Grab3D
+https://grab3d.com/models/characters/chef-woman/
+
+oak-floor.webp and oak-normal.webp — Wood Floor by Dimitrios Savva for Poly Haven
+https://polyhaven.com/a/wood_floor
+
+The Innerscene, Grab3D and Poly Haven assets are CC0.
+https://creativecommons.org/publicdomain/zero/1.0/

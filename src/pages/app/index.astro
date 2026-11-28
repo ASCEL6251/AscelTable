@@ -1,0 +1,22 @@
+---
+import Shell from '../../components/Shell.astro';
+import Brand from '../../components/Brand.astro';
+import AuthForm from '../../components/AuthForm';
+import SignOut from '../../components/SignOut';
+import { requireValue,user } from '../../server/security';
+import { query } from '../../server/db';
+const current=await user(Astro);
+if(!current)return Astro.redirect('/login');
+const workspaces=await query('SELECT w.id,w.name,w.settings,m.role FROM members m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND m.active ORDER BY w.name',[requireValue(current).id]);
+const available=workspaces.filter(w=>w.role==='owner'||w.settings[w.role]);
+if(available.length===1&&!Astro.url.searchParams.has('choose')){
+  const w=available[0];
+  return Astro.redirect('/app/'+w.id+(w.role==='owner'&&!w.settings.active?'/setup':''));
+}
+Astro.response.headers.set('Cache-Control','no-store');
+---
+<Shell title="Workspaces · Ascelstack Table">
+  <main class="workspace-picker"><header class="row between"><Brand/><SignOut client:load/></header><h1>Restaurant workspaces</h1>
+  <div class="workspace-list">{workspaces.map(w=><div class="card row between"><div><strong>{w.name}</strong><p class="muted">{w.role}</p></div>{available.includes(w)?<a class="button button-dark" href={'/app/'+w.id+(w.role==='owner'&&!w.settings.active?'/setup':'')}>Open workspace</a>:<span class="muted">Dashboard disabled</span>}</div>)}</div>
+  <section class="card"><h2>Create a restaurant</h2><AuthForm mode="workspace" client:load/></section></main>
+</Shell>

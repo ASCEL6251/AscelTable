@@ -1,0 +1,22 @@
+export const stages = ['New', 'Accepted', 'Preparing', 'Ready', 'Served'] as const;
+export type Status = typeof stages[number];
+export type Role = 'owner' | 'waiter' | 'kitchen';
+export const kinds = ['round','square','rectangle','chair','wall','partition','entrance','exit','kitchen','counter'] as const;
+export const isTable = (kind: string) => ['round','square','rectangle'].includes(kind);
+export type Fixture = {id:string; kind:typeof kinds[number]; x:number; y:number; w:number; h:number; angle:number; label:string; seats:number; section:string; material:string};
+export type Layout = {width:number; depth:number; floor:string; sections:string[]; objects:Fixture[]};
+export type Settings = {address:string; business:string; logo:string; color:string; currency:string; hours:string; waiter:boolean; kitchen:boolean; confirm:boolean; qrOpenOnly?:boolean; sound:boolean; active:boolean; capacity:number; qrNote:string; waiterClose:boolean; waiterBill:boolean; timezone:string};
+export type Option = {id:string; name:string; price:number; group:'variant'|'addon'};
+export type Item = {id:string; category_id:string; name:string; description:string; image:string; price:number; dietary:string; available:boolean; options:Option[]; position:number};
+export type Category = {id:string; name:string; position:number};
+export type Table = {id:string; label:string; seats:number; qr?:string; visit_id:string|null; bill:boolean|null};
+export type Line = {name:string; qty:number; price:number; options:string[]};
+export type Order = {id:string; number:string; status:Status; lines:Line[]; note:string; total:number; placed:string; changed:string; preparing_at:string|null; ready_at:string|null; table_id:string; label:string};
+export type Staff = {user_id:string; name:string; email:string; role:Role; active:boolean; assigned:string[]};
+export type Service = {id:string; label:string; table_id:string};
+export type Snapshot = {name:string; role:Role; settings:Settings; layout:Layout; layout_version:number; tables:Table[]; orders:Order[]; categories:Category[]; items:Item[]; staff:Staff[]; requests:Service[]};
+export type PublicMenu = {name:string; color:string; logo:string; currency:string; table:string; waiter:boolean; categories:Category[]; items:Item[]; orders:Order[]};
+export type Selection = {id:string; qty:number; options:string[]};
+export function money(amount:number,currency='USD'){const formatter=new Intl.NumberFormat(undefined,{style:'currency',currency});return formatter.format(amount/10**(formatter.resolvedOptions().maximumFractionDigits??2))}
+export const settingsDefaults:Settings = {address:'',business:'',logo:'',color:'#52644e',currency:'USD',hours:'',waiter:true,kitchen:true,confirm:true,qrOpenOnly:false,sound:false,active:false,capacity:40,qrNote:'Scan to explore the menu and order.',waiterClose:false,waiterBill:true,timezone:'UTC'};
+export const cleanLayout:Layout = {width:12,depth:8,floor:'#e7ddc7',sections:['Main dining'],objects:[]};
