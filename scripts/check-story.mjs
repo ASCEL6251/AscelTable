@@ -3,7 +3,23 @@ import { readFile } from 'node:fs/promises';
 import { AnimationMixer, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { diningTables,guestRoute,kitchenPickup,plate,seat,waiterApproach,waiterRoute } from '../src/lib/story/motion.ts';
+import { cameraPath,diningTables,guestRoute,kitchenPickup,plate,seat,waiterApproach,waiterRoute } from '../src/lib/story/motion.ts';
+
+const camera=cameraPath([
+  {at:0,eye:[0,0,3],target:[0,0,0]},
+  {at:.25,eye:[1,2,3],target:[2,0,1]},
+  {at:1,eye:[3,0,6],target:[3,1,4]},
+]);
+const eye=new Vector3(),look=new Vector3();
+camera(.25,eye,look);
+assert.ok(eye.distanceTo(new Vector3(1,2,3))<1e-10);
+assert.ok(look.distanceTo(new Vector3(2,0,1))<1e-10);
+camera(.25-.00001,eye,look);
+const before=(1-eye.x)/.00001;
+camera(.25+.00001,eye,look);
+const after=(eye.x-1)/.00001;
+assert.ok(before>0&&Math.abs(before-after)<.001,'Camera speed stays continuous at a keyframe');
+assert.ok(eye.y<=2,'Camera does not overshoot a change of direction');
 
 const fixtures=diningTables.flatMap(([x,z,r],i)=>[
   [x,z,r], [x,i===0?seat.z:z+r+.48,.28],
@@ -69,4 +85,4 @@ for(const [name,sampleEnd] of [['Walk_Relaxed',1.99],['Sit_Stand',3.32]]){
     }
   }
 }
-console.log('Guest walk and sit keyframes, floor clearance, kitchen pickup and table delivery passed.');
+console.log('Camera continuity, guest walk and sit keyframes, floor clearance, kitchen pickup and table delivery passed.');

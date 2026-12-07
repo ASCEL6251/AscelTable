@@ -125,6 +125,8 @@ function roundedSurface(width:number,height:number,radius:number){
 }
 
 type PhoneView='scan'|'menu'|'checkout'|'sent'|'standby'|'cooking'|'ready';
+const chefActionTop=620;
+export const chefActionY=.148*(.5-(chefActionTop+32.5)/810);
 export function smartphone(parent:T.Object3D,view:PhoneView){
   const w=.073,h=.148;
   mesh(parent,new RoundedBoxGeometry(w+.005,h+.005,.007,3,.003),material('#212721'),[0,0,0]);
@@ -146,7 +148,7 @@ export function smartphone(parent:T.Object3D,view:PhoneView){
     ctx.font=weight+' '+size+'px sans-serif';ctx.fillStyle=color;ctx.fillText(value,x,y);
   }
   function draw(current:PhoneView){
-    ctx.fillStyle='#f5f6ec';ctx.fillRect(0,0,400,810);
+    ctx.fillStyle='#e8ebe0';ctx.fillRect(0,0,400,810);
     text('9:41',25,29,19);text('‒▰',340,29,16);
     rect(151,15,98,19,10,'#171f1a');
     text('ASCELSTACK TABLE',24,79,13,'#4e6957',700);
@@ -186,7 +188,8 @@ export function smartphone(parent:T.Object3D,view:PhoneView){
       text(dish,43,366,dish.length>27?18:23,'#22372a',700);
       text('1 dish  ·  Dine in',43,411,20,'#5e7465');
     }
-    rect(24,696,352,65,16,'#244c38');text(action,48,737,23,'#f4f6e9',700);
+    const actionTop=current==='standby'||current==='cooking'||current==='ready'?chefActionTop:696;
+    rect(24,actionTop,352,65,16,'#244c38');text(action,48,actionTop+41,23,'#f4f6e9',700);
     rect(143,787,114,5,3,'#405347');texture.needsUpdate=true;
   }
   draw(view);
