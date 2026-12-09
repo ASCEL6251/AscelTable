@@ -5,3 +5,23 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.production
+
+# InsForge & AI agent skills
+.insforge
+.agent
+.agents
+.augment
+.claude
+.cline
+.github/copilot*
+.kilocode
+.qoder
+.qwen
+.roo
+.trae
+.windsurf
+.dev.vars
+.dev.vars.*
+.wrangler/
+migrations/.local/

@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "asceltable",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  // App and sign-in shells go through the Worker so they get the CSP and security headers.
+  "assets": { "binding": "ASSETS", "directory": "./dist", "run_worker_first": ["/app", "/app/*", "/sign-in", "/sign-in/*", "/sign-up", "/sign-up/*"] },
+  "routes": [
+    { "pattern": "asceltable.com", "custom_domain": true },
+    { "pattern": "www.asceltable.com", "custom_domain": true }
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // Housekeeping: prune idempotency keys, expired pairing codes and old info events.
+  "triggers": { "crons": ["23 3 * * *"] },
+  "kv_namespaces": [{ "binding": "CACHE", "id": "40b6296aeb9c4ecf8c94c54a8a648eff" }],
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "RestaurantHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RestaurantHub"] }],
+  // Edge rate limits (per key, per 60s). Redis (Upstash) adds longer windows when configured.
+  "ratelimits": [
+    { "name": "RL_API", "namespace_id": "74101", "simple": { "limit": 900, "period": 60 } },
+    { "name": "RL_AUTH", "namespace_id": "74102", "simple": { "limit": 12, "period": 60 } },
+    { "name": "RL_PUBLIC", "namespace_id": "74103", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Public settings. Secrets (INSFORGE_API_KEY, DEVICE_TOKEN_PEPPER, optional UPSTASH_REDIS_REST_URL /
+  // UPSTASH_REDIS_REST_TOKEN) are set with `wrangler secret put`; locally they live in .dev.vars.
+  "vars": {
+    "PUBLIC_ORIGIN": "https://asceltable.com",
+    "QR_ORIGIN": "https://qr.asceltable.com",
+    "ALLOWED_ORIGINS": "https://asceltable.com,https://www.asceltable.com",
+    "INSFORGE_URL": "https://55b64hev.ap-southeast.insforge.app",
+    "CLERK_FRONTEND_API": "https://clerk.asceltable.com",
+    "CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsuYXNjZWx0YWJsZS5jb20k"
+  },
+  "keep_vars": false
+}

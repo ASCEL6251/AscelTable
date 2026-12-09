@@ -29,7 +29,7 @@ export function FloorPalette({add,disabled}:{add:(kind:Kind)=>void;disabled:bool
   return <div className="fixture-palette">
     <p className="fixture-hint"><GripVertical size={16}/> Drag onto the plan or tap to add</p>
     <div className="fixture-groups">
-      {group('Furniture',[...tableShapes,'chair'])}
+      {group('Furniture',[...tableShapes])}
       {group('Room',structure)}
     </div>
     {disabled&&<p className="muted">The floor plan has reached its 350-object limit.</p>}

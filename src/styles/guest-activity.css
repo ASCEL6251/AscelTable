@@ -1,0 +1,38 @@
+.guest-order-service {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 23px;
+  scroll-margin-top: 16px;
+}
+.guest-order-service > .row h2 { font-size: 1.35rem; letter-spacing: -.025em; }
+.guest-order-service .tracking { margin: 0; }
+.guest-order-service .tracking [aria-current="step"] { color: #254a37; border-color: #254a37; }
+.guest-order-service .text-link { min-height: 44px; display: inline-flex; align-items: center; }
+.guest-activity, .guest-feedback {
+  display: grid;
+  gap: 12px;
+  padding: clamp(13px, 3vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.guest-activity header h2, .guest-feedback h2 { font-size: 1rem; font-weight: 750; }
+.coin-count { display: inline-flex; align-items: center; gap: 5px; font-size: .88rem; color: #254a37; }
+.guest-reward { display: grid; gap: 8px; padding: 10px 12px; background: #eef2e5; border-radius: 8px; }
+.guest-reward code { font-weight: 750; letter-spacing: .04em; overflow-wrap: anywhere; }
+.guest-feedback { justify-items: start; }
+.tray-instructions { font-size: .9rem; font-weight: 650; }
+.tray-grid { display: grid; grid-template-columns: repeat(3,minmax(44px,1fr)); width: min(100%,280px); gap: 7px; }
+.tray-grid > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  aspect-ratio: 1.45;
+  border: 1px solid #d5dfd2;
+  border-radius: 8px;
+  background: #f3f5ec;
+  color: #254a37;
+  font-weight: 750;
+}
+.tray-grid > button:hover:not(:disabled) { background: #e4edda; border-color: #9eb496; }
+.tray-grid .tray-marked { opacity: 1; background: #dbe8ce; border-color: #b3c6ab; }

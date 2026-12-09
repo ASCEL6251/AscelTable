@@ -47,6 +47,10 @@ CREATE TABLE IF NOT EXISTS orders (
  changed timestamptz NOT NULL DEFAULT now(), preparing_at timestamptz, ready_at timestamptz, UNIQUE(visit_id,guest,request_id),
  FOREIGN KEY(workspace_id,visit_id) REFERENCES visits(workspace_id,id)
 );
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS prep_minutes integer CHECK (prep_minutes BETWEEN 1 AND 240);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS prep_estimated_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS prep_estimated_by uuid REFERENCES users(id) ON DELETE SET NULL;
+
 CREATE TABLE IF NOT EXISTS service_requests (
  id uuid PRIMARY KEY, workspace_id uuid NOT NULL, visit_id uuid NOT NULL, created timestamptz NOT NULL DEFAULT now(),
  resolved boolean NOT NULL DEFAULT false, FOREIGN KEY(workspace_id,visit_id) REFERENCES visits(workspace_id,id)
@@ -56,3 +60,9 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 CREATE INDEX IF NOT EXISTS orders_workspace_placed ON orders(workspace_id,placed DESC);
 CREATE INDEX IF NOT EXISTS visits_workspace_table ON visits(workspace_id,table_id);
+
+CREATE TABLE IF NOT EXISTS guest_rewards (
+ visit_id uuid NOT NULL REFERENCES visits(id) ON DELETE CASCADE,
+ guest text NOT NULL, coupon_code text NOT NULL, coupon_details text NOT NULL,
+ PRIMARY KEY(visit_id,guest)
+);

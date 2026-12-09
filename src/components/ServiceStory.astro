@@ -1,11 +1,10 @@
 ---
 import { ArrowDown, ArrowRight, BellRing, ChartNoAxesCombined, ChefHat, CircleCheck, DoorOpen, QrCode, UtensilsCrossed, Volume2, VolumeX } from 'lucide-react';
-import DemoLink from './DemoLink';
 import '../styles/story.css';
 interface Props {demo:boolean}
 const {demo}=Astro.props;
 const moments=[
-  {chapter:'Arrival & ordering', title:'Every table. In service.', body:'Follow a guest from the front door to the last plate. See how Ascelstack Table connects the dining room, kitchen and owner.', icon:DoorOpen, screen:'Dining room', details:['Juniper House','A walkthrough of dinner service'], event:''},
+  {chapter:'Arrival & ordering', title:'Every table. In service.', body:'Follow a guest from the front door to the last plate. See how AscelTable connects the dining room, kitchen and owner.', icon:DoorOpen, screen:'Dining room', details:['Juniper House','A walkthrough of dinner service'], event:''},
   {chapter:'Arrival & ordering', title:'An order from table 07.', body:'The guest sits down, scans the table QR and orders from the menu on their phone.', icon:QrCode, screen:'Guest menu', details:['Table 07 · Gnocchi','Order placed'], event:'Sent from the table'},
   {chapter:'The kitchen', title:'The ticket reaches both teams.', body:'The owner sees the new order in the live dashboard. A chime alerts the chef as the kitchen ticket appears.', icon:BellRing, screen:'New order', details:['#107 · Table 07','Owner and kitchen notified'], event:'Kitchen chime'},
   {chapter:'The kitchen', title:'The chef updates the ticket.', body:'The chef starts cooking and marks the order Preparing from their phone. The guest sees the update.', icon:ChefHat, screen:'Chef’s phone', details:['#107 · Table 07','Preparing → Ready'], event:'Status synced'},
@@ -25,7 +24,7 @@ const moments=[
             <p class="eyebrow story-kicker"><span></span>{i===0?'Restaurant operations, in sync':chapter}</p>
             {i===0?<h1>Every table.<br/><em>In service.</em></h1>:<h2>{title}</h2>}
             <p>{body}</p>
-            {i===0&&<div class="story-start"><a class="button button-lime" href="/join">Create a workspace <ArrowRight size={17}/></a>{demo&&<DemoLink client:load/>}</div>}
+            {i===0&&<div class="story-start"><a class="button button-lime" href="/sign-up">Create a workspace <ArrowRight size={17}/></a><a class="button button-outline" href="/app/?demo">Try the live demo</a></div>}
             {i===5&&<div class="story-start"><a class="button button-lime" href="#floor-plan">See the dashboard <ArrowDown size={17}/></a></div>}
           </div>)}
         </div>

@@ -1,0 +1,436 @@
+import { z } from 'zod';
+import { Fault, type AppEnv } from './env';
+import { rpc, select } from './db';
+import { cache } from './cache';
+import {
+  bearer, forgetMemberships, hashToken, memberships, normalizeCode, origins, pairingCode, randomToken,
+  requireMember, verifyClerk, verifyDevice, type ClerkUser, type DeviceAuth,
+} from './auth';
+import { authorize, entityList, validateRow, type Actor, type Rejection } from './authorize';
+import { normalizeSettings } from '../lib/settings';
+import { checkTarget, newQrCode } from '../lib/qr';
+import type { ActorRole, Entity, Settings, StaffRole } from '../lib/types';
+
+type Ctx = { request: Request; env: AppEnv; exec: ExecutionContext; url: URL; ip: string; params: Record<string, string> };
+type Handler = (c: Ctx) => Promise<Response>;
+
+const json = (value: unknown, status = 200, headers: HeadersInit = {}) =>
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+
+const uuid = z.string().uuid();
+const deviceMode = z.enum(['floor', 'kitchen', 'cashier', 'any']);
+
+async function body<T>(c: Ctx, schema: z.ZodType<T>, max = 1_000_000): Promise<T> {
+  if (!(c.request.headers.get('content-type') ?? '').startsWith('application/json')) throw new Fault(415, 'Expected JSON.');
+  const length = Number(c.request.headers.get('content-length') ?? 0);
+  if (length > max) throw new Fault(413, 'The request is too large.');
+  const text = await c.request.text();
+  if (text.length > max) throw new Fault(413, 'The request is too large.');
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { throw new Fault(400, 'Invalid JSON.'); }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) throw new Fault(400, parsed.error.issues[0]?.message ?? 'Check the details and try again.', 'invalid');
+  return parsed.data;
+}
+
+async function limit(binding: RateLimit, key: string, message = 'Too many requests. Slow down and try again shortly.') {
+  try {
+    const { success } = await binding.limit({ key });
+    if (!success) throw new Fault(429, message, 'rate_limited');
+  } catch (e) {
+    if (e instanceof Fault) throw e; // binding unavailable locally: fail open, other layers still apply
+  }
+}
+
+async function clerkUser(c: Ctx, header = 'Authorization') {
+  const token = bearer(c.request, header);
+  return token && !token.startsWith('atd_') ? verifyClerk(c.env, token) : null;
+}
+async function requireClerk(c: Ctx) {
+  const user = await clerkUser(c);
+  if (!user) throw new Fault(401, 'Sign in again to continue.', 'auth_required');
+  await limit(c.env.RL_API, 'u:' + user.id);
+  return user;
+}
+async function requireDevice(c: Ctx) {
+  const device = await verifyDevice(c.env, bearer(c.request));
+  if (!device) throw new Fault(401, 'This device is not paired. Pair it again from the owner’s settings.', 'device_unpaired');
+  await limit(c.env.RL_API, 'd:' + device.id);
+  return device;
+}
+
+interface RestaurantContext { settings: Settings; status: string; name: string; staff: Record<string, { role: StaffRole; active: boolean; deleted: boolean; name: string }> }
+async function restaurantContext(env: AppEnv, rid: string): Promise<RestaurantContext> {
+  const store = cache(env);
+  const key = 'ctx:' + rid;
+  const hit = await store.get<RestaurantContext>(key);
+  if (hit) return hit;
+  const [restaurant] = await select<{ settings: unknown; status: string; name: string }>(env, 'restaurants', `id=eq.${rid}&select=settings,status,name`);
+  if (!restaurant) throw new Fault(404, 'Restaurant not found.');
+  const staff = await select<{ id: string; role: StaffRole; active: boolean; deleted: boolean; name: string }>(env, 'staff', `restaurant_id=eq.${rid}&select=id,role,active,deleted,name&limit=1000`);
+  const value: RestaurantContext = { settings: normalizeSettings(restaurant.settings), status: restaurant.status, name: restaurant.name, staff: Object.fromEntries(staff.map((s) => [s.id, s])) };
+  await store.set(key, value, 60);
+  return value;
+}
+const forgetContext = (env: AppEnv, rid: string) => cache(env).del('ctx:' + rid);
+
+function notify(c: Ctx, rid: string, rev: number, origin: string, kinds: string[]) {
+  const stub = c.env.HUB.get(c.env.HUB.idFromName(rid));
+  c.exec.waitUntil(stub.notify(rev, origin, kinds).catch(() => undefined));
+}
+
+function slugify(name: string) {
+  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'restaurant';
+  const tail = [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 5);
+  return `${base.length < 3 ? 'restaurant' : base}-${tail}`;
+}
+
+async function issueDevice(env: AppEnv, rid: string, name: string, mode: z.infer<typeof deviceMode>, by: string, restaurantName: string) {
+  const token = randomToken('atd_');
+  const created = await rpc<{ id: string; series: string; mode: string; name: string }>(env, 'app_device_create', {
+    p_restaurant: rid, p_token_hash: await hashToken(env, token), p_name: name, p_mode: mode, p_by: by,
+  });
+  return { token, id: created.id, restaurant_id: rid, name: created.name, mode: created.mode, series: created.series, restaurant_name: restaurantName, billSeq: 0 };
+}
+
+// ---------------------------------------------------------------- handlers
+
+const routes: [string, string, Handler][] = [];
+const route = (method: string, path: string, handler: Handler) => routes.push([method, path, handler]);
+
+route('GET', '/health', async () => json({ ok: true, at: new Date().toISOString() }));
+
+route('GET', '/me', async (c) => {
+  const user = await requireClerk(c);
+  return json({ user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified }, memberships: await memberships(c.env, user, true) });
+});
+
+route('POST', '/restaurants', async (c) => {
+  const user = await requireClerk(c);
+  if (!user.emailVerified || !user.email) throw new Fault(403, 'Verify your email address first.');
+  const store = cache(c.env);
+  if ((await store.hit('create:' + user.id, 3600)) > 5) throw new Fault(429, 'Too many workspaces created. Try again later.', 'rate_limited');
+  const input = await body(c, z.object({
+    name: z.string().trim().min(2, 'Enter your restaurant name.').max(120),
+    ownerName: z.string().trim().max(80).optional(),
+    deviceName: z.string().trim().min(1).max(60).default('Owner’s device'),
+    settings: z.record(z.string(), z.unknown()).optional(),
+  }), 30_000);
+  const settings = normalizeSettings(input.settings ?? {});
+  const created = await rpc<{ id: string; slug: string }>(c.env, 'app_create_restaurant', {
+    p_clerk: user.id, p_email: user.email, p_owner_name: input.ownerName || user.name, p_name: input.name, p_slug: slugify(input.name), p_settings: settings,
+  });
+  await forgetMemberships(c.env, user.id);
+  const device = await issueDevice(c.env, created.id, input.deviceName, 'any', user.id, input.name);
+  return json({ restaurant: { id: created.id, slug: created.slug, name: input.name }, device }, 201);
+});
+
+route('POST', '/restaurants/:rid/devices', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  const input = await body(c, z.object({ name: z.string().trim().min(1).max(60), mode: deviceMode.default('any') }));
+  return json({ device: await issueDevice(c.env, m.restaurant_id, input.name, input.mode, user!.id, m.name) }, 201);
+});
+
+route('PATCH', '/restaurants/:rid', async (c) => {
+  const user = await requireClerk(c);
+  await requireMember(c.env, user, c.params.rid, ['owner']);
+  const input = await body(c, z.object({
+    name: z.string().trim().min(2).max(120).optional(),
+    settings: z.record(z.string(), z.unknown()).optional(),
+    onboarded: z.boolean().optional(),
+  }), 60_000);
+  const current = await restaurantContext(c.env, c.params.rid);
+  const merged = input.settings ? normalizeSettings({ ...current.settings, ...input.settings }) : null;
+  const updated = await rpc<{ name: string; settings: Settings; onboarded: boolean }>(c.env, 'app_update_restaurant', {
+    p_restaurant: c.params.rid, p_name: input.name ?? '', p_settings: merged, p_onboarded: input.onboarded ?? null,
+  });
+  await Promise.all([forgetContext(c.env, c.params.rid), forgetMemberships(c.env, user.id)]);
+  notify(c, c.params.rid, 0, 'owner', ['restaurant']);
+  return json(updated);
+});
+
+route('POST', '/restaurants/:rid/pairing', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  if (m.role === 'manager' && !(await restaurantContext(c.env, m.restaurant_id)).settings.manager.devices) throw new Fault(403, 'Only the owner can add devices.');
+  const input = await body(c, z.object({ name: z.string().trim().min(1).max(60), mode: deviceMode }));
+  const code = pairingCode();
+  await rpc(c.env, 'app_pair_create', { p_restaurant: m.restaurant_id, p_code_hash: await hashToken(c.env, 'pair:' + code), p_mode: input.mode, p_name: input.name, p_by: user.id });
+  return json({ code, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() }, 201);
+});
+
+route('POST', '/pair', async (c) => {
+  await limit(c.env.RL_AUTH, 'pair:' + c.ip, 'Too many attempts. Wait a minute and try again.');
+  const store = cache(c.env);
+  const attempts = await store.hit('pair:' + c.ip, 3600);
+  if (attempts > 40) {
+    if (attempts === 41) c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'security', p_kind: 'pairing.lockout', p_restaurant: null, p_detail: { ip_hash: (await hashToken(c.env, 'ip:' + c.ip)).slice(0, 16) } }).catch(() => undefined));
+    throw new Fault(429, 'Too many attempts from this network. Try again in an hour.', 'rate_limited');
+  }
+  const input = await body(c, z.object({ code: z.string().trim().min(8).max(12) }), 2_000);
+  const token = randomToken('atd_');
+  const device = await rpc<{ id: string; series: string; mode: string; name: string; restaurant_id: string } | null>(c.env, 'app_pair_claim', {
+    p_code_hash: await hashToken(c.env, 'pair:' + normalizeCode(input.code)), p_token_hash: await hashToken(c.env, token),
+  });
+  if (!device) throw new Fault(400, 'That code is wrong or has expired. Ask the owner for a new one.', 'bad_code');
+  const ctx = await restaurantContext(c.env, device.restaurant_id);
+  notify(c, device.restaurant_id, 0, 'pair', ['device']);
+  return json({ device: { token, ...device, restaurant_name: ctx.name, billSeq: 0 } }, 201);
+});
+
+route('GET', '/device', async (c) => {
+  const device = await requireDevice(c);
+  // Numbers look like "<series>-000123"; zero padding keeps text order equal to numeric order.
+  const latest = (table: string) => select<{ number: string }>(c.env, table, `restaurant_id=eq.${device.restaurant_id}&number=like.${encodeURIComponent(device.series + '-*')}&select=number&order=number.desc&limit=1`);
+  const [[last], [lastKot], [lastOrder]] = await Promise.all([latest('bills'), latest('kots'), latest('orders')]);
+  const seq = (s?: string) => Number(s?.split('-').pop() || 0) || 0;
+  return json({ device: { ...device, billSeq: seq(last?.number), kotSeq: seq(lastKot?.number), orderSeq: seq(lastOrder?.number) } });
+});
+
+const opSchema = z.object({
+  op_id: uuid,
+  entity: z.enum(entityList as [Entity, ...Entity[]]),
+  row: z.record(z.string(), z.unknown()),
+  at: z.string().max(40).optional(),
+});
+
+route('POST', '/sync/push', async (c) => {
+  const device = await requireDevice(c);
+  const input = await body(c, z.object({ staff_id: uuid.nullable().optional(), ops: z.array(opSchema).max(200) }), 2_000_000);
+  const ctx = await restaurantContext(c.env, device.restaurant_id);
+  if (ctx.status !== 'active') throw new Fault(423, 'This workspace is suspended. Changes are kept on this device.', 'suspended');
+
+  const user = await clerkUser(c, 'X-Clerk-Authorization');
+  const membership = user ? (await memberships(c.env, user)).find((m) => m.restaurant_id === device.restaurant_id) : undefined;
+  let role: ActorRole | null = membership?.role ?? null;
+  let staffName = membership ? (user?.name || user?.email || 'Owner') : '';
+  const staff = input.staff_id ? ctx.staff[input.staff_id] : undefined;
+  if (!role && staff && staff.active && !staff.deleted) { role = staff.role; staffName = staff.name; }
+  if (!role && device.mode === 'kitchen') { role = 'kitchen'; staffName = 'Kitchen'; }
+  if (device.mode === 'kitchen' && role !== 'owner' && role !== 'manager') role = 'kitchen';
+  if (!role) throw new Fault(401, 'Sign in with your PIN to sync changes.', 'pin_required');
+
+  const actor: Actor = { role, clerk: membership?.role ?? null, staffId: staff ? input.staff_id ?? null : null, name: staffName };
+  const rejected: Rejection[] = [];
+  const accepted: z.infer<typeof opSchema>[] = [];
+  for (const op of input.ops) {
+    const invalid = validateRow(op.entity, op.row);
+    if (invalid) { rejected.push({ op_id: op.op_id, code: 'invalid', error: invalid, retry: false }); continue; }
+    const denied = authorize(op.entity, op.row, actor, ctx.settings);
+    if (denied) { rejected.push({ op_id: op.op_id, ...denied }); continue; }
+    accepted.push(op);
+  }
+  let acked: string[] = [];
+  if (accepted.length) {
+    const result = await rpc<{ acked: string[]; rejected: { op_id: string; error: string }[] }>(c.env, 'app_apply_ops', {
+      p_restaurant: device.restaurant_id, p_ops: accepted.map(({ op_id, entity, row }) => ({ op_id, entity, row })),
+    });
+    acked = result.acked;
+    for (const r of result.rejected) rejected.push({ op_id: r.op_id, code: 'invalid', error: r.error, retry: false });
+    if (acked.length) {
+      const kinds = [...new Set(accepted.filter((o) => acked.includes(o.op_id)).map((o) => o.entity))];
+      if (kinds.includes('staff')) await forgetContext(c.env, device.restaurant_id);
+      notify(c, device.restaurant_id, 0, device.id, kinds);
+    }
+  }
+  return json({ acked, rejected, actor: { role: actor.role, name: actor.name } });
+});
+
+route('GET', '/sync/pull', async (c) => {
+  const device = await requireDevice(c);
+  const since = Math.max(0, Number(c.url.searchParams.get('since') ?? 0) || 0);
+  const lim = Math.min(Math.max(Number(c.url.searchParams.get('limit') ?? 1000) || 1000, 50), 2000);
+  const days = Math.min(Math.max(Number(c.url.searchParams.get('days') ?? 2) || 2, 1), 31);
+  const result = await rpc<{ rows: { e: string; d: Record<string, unknown> }[]; rev: number; more: boolean }>(c.env, 'app_pull', {
+    p_restaurant: device.restaurant_id, p_since: since, p_limit: lim, p_private: false, p_history_days: days,
+  });
+  return json(result);
+});
+
+const tables: Record<Entity, string> = { staff: 'staff', area: 'areas', fixture: 'fixtures', category: 'categories', item: 'items', order: 'orders', order_item: 'order_items', kot: 'kots', bill: 'bills', audit: 'audit_log' };
+route('POST', '/sync/rows', async (c) => {
+  const device = await requireDevice(c);
+  const input = await body(c, z.object({ entity: z.enum(entityList as [Entity, ...Entity[]]), ids: z.array(uuid).min(1).max(100) }), 20_000);
+  const rows = await select<Record<string, unknown>>(c.env, tables[input.entity], `restaurant_id=eq.${device.restaurant_id}&id=in.(${input.ids.join(',')})&limit=100`);
+  return json({ rows: rows.map(({ restaurant_id: _r, ...rest }) => rest) });
+});
+
+route('GET', '/restaurants/:rid/team', async (c) => {
+  const user = await requireClerk(c);
+  await requireMember(c.env, user, c.params.rid);
+  const [members, devices] = await Promise.all([
+    select(c.env, 'members', `restaurant_id=eq.${c.params.rid}&deleted=eq.false&select=id,email,name,role,status,clerk_user_id&order=created_at.asc`),
+    select(c.env, 'devices', `restaurant_id=eq.${c.params.rid}&select=id,name,mode,series,last_seen_at,revoked_at,created_at&order=created_at.asc`),
+  ]);
+  return json({ members, devices });
+});
+
+route('POST', '/restaurants/:rid/members', async (c) => {
+  const user = await requireClerk(c);
+  await requireMember(c.env, user, c.params.rid, ['owner']);
+  const input = await body(c, z.object({ email: z.string().trim().toLowerCase().email().max(200), name: z.string().trim().max(80).default('') }));
+  if (input.email === user.email) throw new Fault(400, 'You are already the owner.');
+  return json(await rpc(c.env, 'app_member_invite', { p_restaurant: c.params.rid, p_email: input.email, p_name: input.name, p_role: 'manager' }), 201);
+});
+
+route('DELETE', '/restaurants/:rid/members/:mid', async (c) => {
+  const user = await requireClerk(c);
+  await requireMember(c.env, user, c.params.rid, ['owner']);
+  await rpc(c.env, 'app_member_remove', { p_restaurant: c.params.rid, p_member: uuid.parse(c.params.mid) });
+  return json({ ok: true });
+});
+
+route('PATCH', '/restaurants/:rid/devices/:did', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  if (m.role === 'manager' && !(await restaurantContext(c.env, m.restaurant_id)).settings.manager.devices) throw new Fault(403, 'Only the owner can manage devices.');
+  const input = await body(c, z.object({ name: z.string().trim().max(60).optional(), mode: deviceMode.optional(), revoke: z.boolean().optional() }));
+  const deviceId = uuid.parse(c.params.did);
+  await rpc(c.env, 'app_device_update', { p_restaurant: m.restaurant_id, p_device: deviceId, p_name: input.name ?? '', p_mode: input.mode ?? '', p_revoke: input.revoke === true });
+  if (input.revoke) {
+    const stub = c.env.HUB.get(c.env.HUB.idFromName(m.restaurant_id));
+    c.exec.waitUntil(stub.kick(deviceId).catch(() => undefined));
+    c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'security', p_kind: 'device.revoked', p_restaurant: m.restaurant_id, p_detail: { device: deviceId } }).catch(() => undefined));
+  }
+  return json({ ok: true });
+});
+
+route('GET', '/restaurants/:rid/report', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  const ctx = await restaurantContext(c.env, m.restaurant_id);
+  if (m.role === 'manager' && !ctx.settings.manager.reports) throw new Fault(403, 'Only the owner can view reports.');
+  const from = new Date(c.url.searchParams.get('from') ?? Date.now() - 7 * 864e5);
+  const to = new Date(c.url.searchParams.get('to') ?? Date.now());
+  if (Number.isNaN(+from) || Number.isNaN(+to) || +to - +from > 400 * 864e5 || +to < +from) throw new Fault(400, 'Choose a valid date range (up to 400 days).');
+  return json(await rpc(c.env, 'app_report', { p_restaurant: m.restaurant_id, p_from: from.toISOString(), p_to: to.toISOString(), p_tz: pgZone(ctx.settings.timezone) }));
+});
+
+// ---------------------------------------------------------------- subscription (AscelTable Pro)
+
+route('GET', '/restaurants/:rid/subscription', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  return json(await rpc(c.env, 'app_subscription', { p_restaurant: m.restaurant_id }));
+});
+
+// One-click activation for now; a payment provider plugs in here later. Prices are fixed in the database.
+route('POST', '/restaurants/:rid/subscribe', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid, ['owner']);
+  await limit(c.env.RL_AUTH, 'sub:' + user.id);
+  const input = await body(c, z.object({ interval: z.enum(['month', 'year']) }));
+  const sub = await rpc(c.env, 'app_subscribe', { p_restaurant: m.restaurant_id, p_interval: input.interval, p_by: user.id });
+  await forgetContext(c.env, m.restaurant_id);
+  return json(sub);
+});
+
+// ---------------------------------------------------------------- dynamic QR codes
+
+const qrHost = (env: AppEnv) => new URL(env.QR_ORIGIN || 'https://qr.asceltable.com').hostname;
+const qrTarget = (env: AppEnv) => z.string().max(2000).transform((v, ctx) => {
+  const r = checkTarget(v, qrHost(env));
+  if ('error' in r) { ctx.addIssue({ code: 'custom', message: r.error }); return z.NEVER; }
+  return r.url;
+});
+const qrKind = z.enum(['table', 'menu', 'review', 'social', 'link']);
+
+route('GET', '/restaurants/:rid/qr', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  return json({ origin: c.env.QR_ORIGIN || 'https://qr.asceltable.com', codes: await rpc(c.env, 'app_qr_list', { p_restaurant: m.restaurant_id }) });
+});
+
+route('POST', '/restaurants/:rid/qr', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  const input = await body(c, z.object({
+    items: z.array(z.object({ kind: qrKind, label: z.string().trim().max(80), table_id: uuid.nullable().optional(), target: qrTarget(c.env).default('') })).min(1).max(300),
+  }), 200_000);
+  const items = input.items.map((i) => ({ ...i, table_id: i.kind === 'table' ? i.table_id ?? null : null, code: newQrCode() }));
+  const created = await rpc<number>(c.env, 'app_qr_create', { p_restaurant: m.restaurant_id, p_items: items, p_by: user.id });
+  return json({ created }, 201);
+});
+
+route('PATCH', '/restaurants/:rid/qr/:code', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  const input = await body(c, z.object({ label: z.string().trim().max(80).optional(), target: qrTarget(c.env).optional(), active: z.boolean().optional() }));
+  const ok = await rpc<boolean>(c.env, 'app_qr_update', { p_restaurant: m.restaurant_id, p_code: c.params.code, p_patch: input });
+  if (!ok) throw new Fault(404, 'QR code not found.');
+  return json({ ok: true });
+});
+
+route('DELETE', '/restaurants/:rid/qr/:code', async (c) => {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid, ['owner']);
+  const ok = await rpc<boolean>(c.env, 'app_qr_delete', { p_restaurant: m.restaurant_id, p_code: c.params.code });
+  if (!ok) throw new Fault(404, 'QR code not found.');
+  return json({ ok: true });
+});
+
+route('GET', '/live', async (c) => {
+  if (c.request.headers.get('Upgrade') !== 'websocket') throw new Fault(426, 'Expected a WebSocket upgrade.');
+  const protocols = (c.request.headers.get('Sec-WebSocket-Protocol') ?? '').split(',').map((s) => s.trim());
+  const token = protocols.find((p) => p.startsWith('atd_')) ?? null;
+  const device: DeviceAuth | null = await verifyDevice(c.env, token);
+  if (!device) return new Response('Unauthorized', { status: 401 });
+  await limit(c.env.RL_PUBLIC, 'ws:' + device.id);
+  const stub = c.env.HUB.get(c.env.HUB.idFromName(device.restaurant_id));
+  const headers = new Headers(c.request.headers);
+  headers.set('X-Device-Id', device.id);
+  return stub.fetch(new Request(c.request.url, { headers }));
+});
+
+// ---------------------------------------------------------------- dispatch
+
+const compiled = routes.map(([method, path, handler]) => {
+  const keys: string[] = [];
+  const pattern = new RegExp('^' + path.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
+  return { method, pattern, keys, handler };
+});
+
+export async function handleApi(request: Request, env: AppEnv, exec: ExecutionContext): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/^\/api\/v1/, '') || '/';
+  const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
+  const allowed = origins(env);
+  const origin = request.headers.get('Origin');
+  const cors: Record<string, string> = origin && allowed.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+  try {
+    if (request.method === 'OPTIONS') {
+      if (!cors['Access-Control-Allow-Origin']) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE', 'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Clerk-Authorization', 'Access-Control-Max-Age': '600' } });
+    }
+    // Browsers attach Origin to cross-site requests; only our own origins may call the API from a page.
+    if (origin && !allowed.includes(origin)) throw new Fault(403, 'Requests must come from AscelTable.', 'bad_origin');
+    await limit(env.RL_PUBLIC, 'ip:' + ip);
+    for (const r of compiled) {
+      if (r.method !== request.method) continue;
+      const m = r.pattern.exec(path);
+      if (!m) continue;
+      const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+      if (params.rid && !uuid.safeParse(params.rid).success) throw new Fault(404, 'Not found.');
+      const response = await r.handler({ request, env, exec, url, ip, params });
+      if (response.status !== 101) for (const [k, v] of Object.entries(cors)) response.headers.set(k, v);
+      return response;
+    }
+    throw new Fault(404, 'Not found.', 'not_found');
+  } catch (error) {
+    if (error instanceof Fault) return json({ error: error.message, code: error.code }, error.status, cors);
+    console.error('api error', path, error instanceof Error ? error.stack : error);
+    return json({ error: 'Something went wrong on our side. Try again.', code: 'server_error' }, 500, cors);
+  }
+}
+
+export async function housekeeping(env: AppEnv) {
+  const result = await rpc(env, 'app_housekeeping', {});
+  console.log('housekeeping', JSON.stringify(result));
+}
+
+export type { ClerkUser };
+
+// Browsers still report some legacy IANA aliases that PostgreSQL rejects.
+const zoneAliases: Record<string, string> = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Asia/Rangoon': 'Asia/Yangon', 'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires' };
+const pgZone = (tz?: string) => (tz && /^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$|^UTC$/.test(tz) ? zoneAliases[tz] ?? tz : 'UTC');

@@ -1,0 +1,28 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import '../styles/app.css';
+interface Props { mode: 'in' | 'up' }
+const { mode } = Astro.props;
+---
+<AppShell title={`Sign ${mode} · AscelTable`}>
+  <main class="auth-page">
+    <div class="auth-box">
+      <a href="/" class="brand-row"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
+      <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading secure sign {mode}…</p></div>
+    </div>
+  </main>
+  <script>
+    import { loadClerk } from '../client/clerk';
+    const el = document.getElementById('clerk-mount')!;
+    const mode = el.dataset.mode;
+    const redirect = new URLSearchParams(location.search).get('redirect_url');
+    const safe = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/app';
+    loadClerk().then((clerk) => {
+      if (!clerk) { el.innerHTML = '<p class="auth-fallback">Could not reach the sign-in service. Check your connection and reload.</p>'; return; }
+      if (clerk.user) { location.replace(safe); return; }
+      el.innerHTML = '';
+      const props = { routing: 'hash', forceRedirectUrl: safe, fallbackRedirectUrl: '/app', signInUrl: '/sign-in', signUpUrl: '/sign-up' };
+      if (mode === 'up') clerk.mountSignUp(el, props); else clerk.mountSignIn(el, props);
+    });
+  </script>
+</AppShell>

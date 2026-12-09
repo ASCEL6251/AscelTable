@@ -1,0 +1,144 @@
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BarChart3, ChefHat, CloudOff, CloudUpload, LayoutGrid, Lock, Map as MapIcon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
+import { lock, useSession } from '../../client/session';
+import { settingsOf, useData } from '../../client/store';
+import { syncNow, useSync } from '../../client/sync';
+import { can, roleLabels } from '../../lib/settings';
+import type { OwnerContext } from './App';
+import { initials } from './LockScreen';
+import { cx } from './ui';
+import { FloorView } from './FloorView';
+import { OrderPanel } from './OrderPanel';
+import { KitchenView } from './KitchenView';
+import { CashierView } from './CashierView';
+import { BillsView } from './BillsView';
+import { OrdersView } from './OrdersView';
+
+const Dashboard = lazy(() => import('./Dashboard'));
+const MenuManager = lazy(() => import('./MenuManager'));
+const FloorDesigner = lazy(() => import('./FloorDesigner'));
+const StaffManager = lazy(() => import('./StaffManager'));
+const SettingsView = lazy(() => import('./SettingsView'));
+
+export type View = 'floor' | 'orders' | 'kitchen' | 'cashier' | 'bills' | 'dashboard' | 'menu' | 'layout' | 'staff' | 'settings';
+
+export function navigate(view: View, params: Record<string, string> = {}) {
+  const q = new URLSearchParams(params).toString();
+  history.pushState(null, '', `/app/${view}${q ? '?' + q : ''}`);
+  dispatchEvent(new PopStateEvent('popstate'));
+}
+export function openOrder(id: string | null) {
+  const url = new URL(location.href);
+  if (id) url.searchParams.set('order', id); else url.searchParams.delete('order');
+  history.pushState(null, '', url);
+  dispatchEvent(new PopStateEvent('popstate'));
+}
+function useLocation() {
+  const [loc, setLoc] = useState(() => ({ path: location.pathname, search: location.search }));
+  useEffect(() => {
+    const on = () => setLoc({ path: location.pathname, search: location.search });
+    addEventListener('popstate', on);
+    return () => removeEventListener('popstate', on);
+  }, []);
+  return loc;
+}
+
+export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: () => void }) {
+  const session = useSession();
+  const settings = useData(settingsOf);
+  const restaurant = useData((s) => s.restaurant)!;
+  const billingQueue = useData((s) => [...s.order.values()].filter((o) => o.status === 'billing' && !o.deleted).length);
+  const kitchenQueue = useData((s) => [...s.order_item.values()].filter((i) => (i.status === 'sent' || i.status === 'preparing') && !i.deleted).length);
+  const loc = useLocation();
+  const actor = session.actor!;
+  const role = actor.role;
+  const mode = session.device?.mode ?? 'any';
+  const ownerish = actor.kind === 'owner';
+  const mgr = (flag: keyof typeof settings.manager) => role === 'owner' || (ownerish && role === 'manager' && settings.manager[flag]);
+
+  const nav = useMemo(() => {
+    const items: { view: View; label: string; icon: ReactNode; badge?: number; group: 'service' | 'manage' }[] = [];
+    const service = mode !== 'kitchen';
+    if (service && (can(settings, role, 'takeOrders') || can(settings, role, 'generateBill'))) items.push({ view: 'floor', label: 'Tables', icon: <LayoutGrid size={19} />, group: 'service' });
+    if (service && can(settings, role, 'takeOrders')) items.push({ view: 'orders', label: 'Orders', icon: <ShoppingBag size={19} />, group: 'service' });
+    if (settings.features.kitchenDisplay && (can(settings, role, 'kitchenView') || ownerish) && (mode === 'kitchen' || mode === 'any' || ownerish)) items.push({ view: 'kitchen', label: 'Kitchen', icon: <ChefHat size={19} />, badge: kitchenQueue, group: 'service' });
+    if (settings.features.cashierDesk && can(settings, role, 'settleBill') && mode !== 'kitchen') items.push({ view: 'cashier', label: 'Cashier desk', icon: <Wallet size={19} />, badge: billingQueue, group: 'service' });
+    if (mode !== 'kitchen' && (can(settings, role, 'generateBill') || can(settings, role, 'settleBill') || can(settings, role, 'reprintBill'))) items.push({ view: 'bills', label: 'Bills', icon: <ReceiptText size={19} />, group: 'service' });
+    if (ownerish ? mgr('reports') : can(settings, role, 'viewSales')) items.push({ view: 'dashboard', label: ownerish ? 'Dashboard' : 'Today', icon: <BarChart3 size={19} />, group: 'manage' });
+    if (ownerish && mgr('menu')) items.push({ view: 'menu', label: 'Menu', icon: <UtensilsCrossed size={19} />, group: 'manage' });
+    if (ownerish && mgr('floor')) items.push({ view: 'layout', label: 'Floor plan', icon: <MapIcon size={19} />, group: 'manage' });
+    if (ownerish && mgr('staff')) items.push({ view: 'staff', label: 'Staff', icon: <Users size={19} />, group: 'manage' });
+    if (ownerish) items.push({ view: 'settings', label: 'Settings', icon: <SettingsIcon size={19} />, group: 'manage' });
+    return items;
+  }, [settings, role, mode, ownerish, billingQueue, kitchenQueue]);
+
+  const requested = loc.path.replace(/^\/app\/?/, '').split('/')[0] as View;
+  const view: View = nav.find((n) => n.view === requested)?.view ?? nav[0]?.view ?? 'floor';
+  const orderId = new URLSearchParams(loc.search).get('order');
+  useEffect(() => { if (requested !== view && nav.length) history.replaceState(null, '', `/app/${view}${loc.search}`); }, [requested, view]);
+
+  // Auto-lock after inactivity when configured.
+  useEffect(() => {
+    if (!settings.lockAfterMinutes || actor.kind === 'owner') return;
+    let t = setTimeout(lock, settings.lockAfterMinutes * 60_000);
+    const reset = () => { clearTimeout(t); t = setTimeout(lock, settings.lockAfterMinutes * 60_000); };
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, reset);
+    return () => { clearTimeout(t); for (const e of ['pointerdown', 'keydown']) removeEventListener(e, reset); };
+  }, [settings.lockAfterMinutes, actor.kind]);
+
+  if (!nav.length) return <div className="splash"><p>Your role has nothing to do on this device. Ask the owner to check permissions.</p><button className="btn btn-soft" onClick={lock}>Switch user</button></div>;
+
+  return <div className={cx('shell', view === 'kitchen' && 'shell-dark')}>
+    <aside className="sidebar">
+      <div className="sidebar-brand"><img src="/mark.svg" width="30" height="30" alt="" /><div><strong>{restaurant.name}</strong><small>{session.device?.name}</small></div></div>
+      <nav aria-label="Main">
+        {(['service', 'manage'] as const).map((g) => nav.some((n) => n.group === g) && <div key={g} className="nav-group">
+          <span className="nav-label">{g === 'service' ? 'Service' : 'Manage'}</span>
+          {nav.filter((n) => n.group === g).map((n) => <a key={n.view} href={`/app/${n.view}`} className={cx('nav-item', view === n.view && 'on')} onClick={(e) => { e.preventDefault(); navigate(n.view); }}>
+            {n.icon}<span>{n.label}</span>{!!n.badge && <b className="badge">{n.badge}</b>}
+          </a>)}
+        </div>)}
+      </nav>
+      <SyncBadge />
+      <button className="actor" onClick={lock} title="Lock and switch user">
+        <span className="avatar sm" style={{ background: actor.color }}>{initials(actor.name)}</span>
+        <span><strong>{actor.name}</strong><small>{roleLabels[role]}</small></span><Lock size={16} />
+      </button>
+    </aside>
+    <main className="main">
+      {restaurant.status !== 'active' && <div className="banner banner-warn"><AlertTriangle size={16} /> This workspace is {restaurant.status}. Contact AscelTable support.</div>}
+      <Suspense fallback={<div className="loading-view">Loading…</div>}>
+        {view === 'floor' && <FloorView />}
+        {view === 'orders' && <OrdersView />}
+        {view === 'kitchen' && <KitchenView />}
+        {view === 'cashier' && <CashierView />}
+        {view === 'bills' && <BillsView />}
+        {view === 'dashboard' && <Dashboard />}
+        {view === 'menu' && <MenuManager />}
+        {view === 'layout' && <FloorDesigner />}
+        {view === 'staff' && <StaffManager />}
+        {view === 'settings' && <SettingsView />}
+      </Suspense>
+    </main>
+    <nav className="tabbar" aria-label="Main">
+      {nav.slice(0, 5).map((n) => <a key={n.view} href={`/app/${n.view}`} className={cx(view === n.view && 'on')} onClick={(e) => { e.preventDefault(); navigate(n.view); }}>{n.icon}<span>{n.label}</span>{!!n.badge && <b className="badge">{n.badge}</b>}</a>)}
+      <button onClick={lock}><span className="avatar xs" style={{ background: actor.color }}>{initials(actor.name)}</span><span>Lock</span></button>
+    </nav>
+    {orderId && <OrderPanel orderId={orderId} onClose={() => openOrder(null)} />}
+  </div>;
+}
+
+function SyncBadge() {
+  const s = useSync();
+  const offline = s.network === 'offline';
+  const label = offline ? 'Offline' : s.syncing ? 'Syncing' : s.pending ? `${s.pending} to upload` : s.live ? 'Live' : 'Connected';
+  return <div className={cx('sync', offline && 'off', s.problem && !offline && 'warn')}>
+    <button onClick={() => void syncNow()} title={s.problem ?? (s.lastSync ? 'Last synced ' + new Date(s.lastSync).toLocaleTimeString() : 'Sync now')}>
+      {offline ? <CloudOff size={16} /> : s.syncing ? <RefreshCw size={16} className="spin" /> : s.pending ? <CloudUpload size={16} /> : <i className="dot" />}
+      <span>{label}</span>
+    </button>
+    {offline && <small>Orders and bills are saved on this device and upload automatically.</small>}
+    {!!s.held && <small>{s.held} menu/floor change{s.held > 1 ? 's' : ''} wait for the owner to sign in.</small>}
+    {s.issues[0] && <small className="issue">Not saved: {s.issues[0].error}</small>}
+  </div>;
+}

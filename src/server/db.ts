@@ -1,47 +1,37 @@
-import { Pool } from 'pg';
-import type { PoolClient } from 'pg';
-import { PGlite } from '@electric-sql/pglite';
-import schema from '../../db/schema.sql?raw';
+import { Fault, type AppEnv } from './env';
 
-export type Row = Record<string, any>;
-export type Query = (sql:string, params?:unknown[])=>Promise<Row[]>;
-type Database = { query:Query; transaction:<T>(work:(query:Query)=>Promise<T>)=>Promise<T> };
-
-async function initialize():Promise<Database> {
-  const url = process.env.DATABASE_URL;
-  if (url) {
-    const pool = new Pool({connectionString:url});
-    await pool.query(schema);
-    const bind = (client:Pool|PoolClient):Query => async (sql,params) => (await client.query(sql,params)).rows;
-    return {
-      query:bind(pool),
-      async transaction(work){
-        const client=await pool.connect();
-        try{
-          await client.query('BEGIN');
-          const result=await work(bind(client));
-          await client.query('COMMIT');
-          return result;
-        }catch(error){
-          await client.query('ROLLBACK');
-          throw error;
-        }finally{client.release()}
-      },
-    };
+/** Calls an InsForge database function with the project API key. Server-only. */
+export async function rpc<T>(env: AppEnv, fn: string, args: Record<string, unknown>): Promise<T> {
+  if (!env.INSFORGE_API_KEY) throw new Error('INSFORGE_API_KEY is not configured');
+  const response = await fetch(`${env.INSFORGE_URL}/api/database/rpc/${fn}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.INSFORGE_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+    redirect: 'manual',
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    // Raised by the functions themselves (e.g. "workspace limit reached") — safe, short messages.
+    const known = /workspace limit reached|device limit reached|too many open pairing codes|only managers can be invited|this email is the owner|duplicate key value/.exec(text);
+    if (known) throw new Fault(409, known[0] === 'duplicate key value' ? 'That already exists.' : known[0][0].toUpperCase() + known[0].slice(1) + '.');
+    console.error('rpc failed', fn, response.status, text.slice(0, 300));
+    throw new Fault(502, 'The database did not respond. Try again in a moment.', 'db_unavailable');
   }
-  if (import.meta.env.PROD && process.env.ALLOW_LOCAL_DB !== '1') throw new Error('Set DATABASE_URL for the production server.');
-  const { mkdir } = await import('node:fs/promises');
-  const path = process.env.LOCAL_DB_PATH || '.data/postgres';
-  await mkdir(path,{recursive:true});
-  const db = new PGlite(path);
-  await db.exec(schema);
-  return {
-    query:async(sql,params)=>(await db.query<Row>(sql,params)).rows,
-    transaction:async(work)=>db.transaction(tx=>work(async(sql,params)=>(await tx.query<Row>(sql,params)).rows)),
-  };
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
-const globalDb=globalThis as typeof globalThis & { ascelTableDb?:Promise<Database> };
-export const database = () => globalDb.ascelTableDb ??= initialize();
-export const query:Query = async (sql,params)=>(await database()).query(sql,params);
-export async function one(q:Query,sql:string,params:unknown[]=[]){return (await q(sql,params))[0]}
-export async function touch(q:Query,id:string){await q('UPDATE workspaces SET revision=revision+1 WHERE id=$1',[id])}
+
+/** Reads rows through the records API (admin key). Filters use PostgREST syntax. */
+export async function select<T>(env: AppEnv, table: string, query: string): Promise<T[]> {
+  const response = await fetch(`${env.INSFORGE_URL}/api/database/records/${table}?${query}`, {
+    headers: { Authorization: `Bearer ${env.INSFORGE_API_KEY}` },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) {
+    console.error('select failed', table, response.status);
+    throw new Fault(502, 'The database did not respond. Try again in a moment.', 'db_unavailable');
+  }
+  return response.json() as Promise<T[]>;
+}

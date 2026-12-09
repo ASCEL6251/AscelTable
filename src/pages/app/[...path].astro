@@ -1,0 +1,13 @@
+---
+// Static app shell: one HTML file serves every /app/* route so the service worker can cache it for offline use.
+import AppShell from '../../layouts/AppShell.astro';
+import App from '../../components/app/App';
+export const prerender = true;
+export function getStaticPaths() {
+  const views = ['floor', 'orders', 'kitchen', 'cashier', 'bills', 'dashboard', 'menu', 'layout', 'staff', 'settings'];
+  return [{ params: { path: undefined } }, ...views.map((path) => ({ params: { path } }))];
+}
+---
+<AppShell title="AscelTable">
+  <div id="app"><App client:only="react" /></div>
+</AppShell>

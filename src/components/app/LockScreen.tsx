@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import { ChefHat, Delete, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
+import { actAsOwner, checkPin, signInKitchen, signInStaff, useSession } from '../../client/session';
+import { live, settingsOf, sortBy, useData } from '../../client/store';
+import { useSync } from '../../client/sync';
+import { roleLabels } from '../../lib/settings';
+import type { Staff } from '../../lib/types';
+import type { OwnerContext } from './App';
+import { Btn, cx } from './ui';
+
+export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: () => void }) {
+  const session = useSession();
+  const sync = useSync();
+  const restaurant = useData((s) => s.restaurant);
+  const settings = useData(settingsOf);
+  const staff = useData((s) => sortBy(live(s.staff).filter((x) => x.active), (x) => x.sort * 1000 + x.name.charCodeAt(0)));
+  const mode = session.device?.mode ?? 'any';
+  const visible = staff.filter((s) => mode === 'any' || (mode === 'floor' && s.role !== 'kitchen') || (mode === 'cashier' && (s.role === 'cashier' || s.role === 'manager')) || (mode === 'kitchen' && (s.role === 'kitchen' || s.role === 'manager')));
+  const [picked, setPicked] = useState<Staff | null>(null);
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [blockedUntil, setBlockedUntil] = useState(0);
+
+  useEffect(() => { if (visible.length === 1 && !picked) setPicked(visible[0]); }, [visible.length]);
+
+  const press = async (digit: string) => {
+    if (!picked || checking || Date.now() < blockedUntil) return;
+    const next = (pin + digit).slice(0, 6);
+    setPin(next); setError('');
+    if (next.length < 4) return;
+    setChecking(true);
+    const ok = await checkPin(next, picked.pin_hash).catch(() => false);
+    setChecking(false);
+    if (ok) { signInStaff(picked); return; }
+    if (next.length >= 6 || next.length === pinLength(picked)) {
+      const n = attempts + 1;
+      setAttempts(n); setPin('');
+      if (n >= 5) { setBlockedUntil(Date.now() + 30_000); setAttempts(0); setError('Too many tries. Wait 30 seconds.'); }
+      else setError('Wrong PIN. Try again.');
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (/^\d$/.test(e.key)) void press(e.key); else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1)); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  });
+
+  return <div className="lock">
+    <header className="lock-head">
+      <div className="brand-row"><img src="/mark.svg" width="30" height="30" alt="" /><span>{restaurant?.name}</span></div>
+      <span className={cx('net-pill', sync.network === 'offline' && 'off')}>{sync.network === 'offline' ? <><WifiOff size={14} /> Offline — working locally</> : <><i /> {session.device?.name}</>}</span>
+    </header>
+    <main className="lock-main">
+      <section className="lock-people">
+        <h1>Who’s on shift?</h1>
+        {visible.length ? <div className="people-grid">
+          {visible.map((s) => <button key={s.id} className={cx('person', picked?.id === s.id && 'on')} onClick={() => { setPicked(s); setPin(''); setError(''); }}>
+            <span className="avatar" style={{ background: s.color }}>{initials(s.name)}</span>
+            <strong>{s.name}</strong><small>{roleLabels[s.role]}</small>
+          </button>)}
+        </div> : <p className="muted">No staff profiles yet. The owner adds them in Settings → Staff.</p>}
+        <div className="lock-alt">
+          {mode === 'kitchen' && settings.features.kitchenDisplay && <Btn variant="accent" size="lg" onClick={signInKitchen}><ChefHat size={18} /> Open kitchen display</Btn>}
+          {session.owner ? <Btn variant="primary" onClick={actAsOwner}><ShieldCheck size={16} /> Continue as {session.owner.role === 'owner' ? 'owner' : 'manager'}</Btn>
+            : <a className="btn btn-ghost" href="/sign-in?redirect_url=/app"><LogIn size={16} /> Owner sign in</a>}
+        </div>
+      </section>
+      {picked && <section className="pinpad" aria-label={`PIN for ${picked.name}`}>
+        <p>Enter PIN for <b>{picked.name}</b></p>
+        <div className={cx('pin-dots', error && 'shake')}>{Array.from({ length: Math.max(4, pinLength(picked)) }, (_, i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
+        <p className="pin-error" role="alert">{error}</p>
+        <div className="keys">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => <button key={d} onClick={() => void press(d)}>{d}</button>)}
+          <button className="key-muted" onClick={() => { setPin(''); setError(''); }}>Clear</button>
+          <button onClick={() => void press('0')}>0</button>
+          <button className="key-muted" aria-label="Delete" onClick={() => setPin((p) => p.slice(0, -1))}><Delete size={20} /></button>
+        </div>
+      </section>}
+    </main>
+    <footer className="lock-foot"><button className="link small" onClick={() => { if (confirm('Remove this device from the restaurant? Unsynced changes on it will be lost.')) onReset(); }}>Unpair this device</button>{owner.me && <span className="muted small">Signed in as {owner.me.user.email}</span>}</footer>
+  </div>;
+}
+
+const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+// The stored hash does not reveal the length; most venues use 4 digits.
+const pinLength = (_s: Staff) => 4;
+export { initials };

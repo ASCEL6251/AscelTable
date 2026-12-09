@@ -1,1 +1,1 @@
-{"extends":"astro/tsconfigs/strict","compilerOptions":{"jsx":"react-jsx","jsxImportSource":"react"}}
+{"extends":"astro/tsconfigs/strict","compilerOptions":{"jsx":"react-jsx","jsxImportSource":"react"},"exclude":["dist",".data","src/server","src/worker.ts"]}

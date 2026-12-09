@@ -3,11 +3,11 @@ import Shell from '../components/Shell.astro';
 import Brand from '../components/Brand.astro';
 import ServiceStory from '../components/ServiceStory.astro';
 import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, LayoutGrid, CircleDot, ChefHat, Grid2X2, Box, Bell } from 'lucide-react';
-const demo=!import.meta.env.PROD||process.env.ENABLE_DEMO==='1';
+const demo=false;
 const tables=[['01','on','round'],['02','',''],['03','','round'],['04','ready','long'],['05','',''],['06','on','round'],['07','',''],['08','','long']];
 ---
-<Shell title="Ascelstack Table · A better-run dining room" theme="marketing">
-  <header class="site-header"><div class="site-width site-nav"><Brand/><nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#floor-plan">Floor plan</a><a href="#service">Service workflow</a></nav><div class="nav-actions"><a href="/login">Sign in</a><a class="button button-dark" href="/join">Get started <ArrowUpRight size={16}/></a></div></div></header>
+<Shell title="AscelTable · A better-run dining room" theme="marketing">
+  <header class="site-header"><div class="site-width site-nav"><Brand/><nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#floor-plan">Floor plan</a><a href="#service">Service workflow</a></nav><div class="nav-actions"><a href="/app/?demo">Live demo</a><a href="/sign-in">Sign in</a><a class="button button-dark" href="/sign-up">Get started <ArrowUpRight size={16}/></a></div></div></header>
   <main>
     <ServiceStory demo={demo}/>
     <section id="floor-plan" class="floor-section">
@@ -39,11 +39,11 @@ const tables=[['01','on','round'],['02','',''],['03','','round'],['04','ready','
     <div class="site-width">
       <div class="footer-invitation">
         <h2>Ready for service?</h2>
-        <a class="button button-lime" href="/join">Set up your restaurant <ArrowUpRight size={17}/></a>
+        <a class="button button-lime" href="/sign-up">Set up your restaurant <ArrowUpRight size={17}/></a><a class="button button-outline" href="/app/?demo">Explore the demo</a>
       </div>
       <div class="footer-links">
         <Brand/>
-        <nav aria-label="Footer navigation"><a href="#experience">The experience</a><a href="#floor-plan">Dashboard preview</a><a href="/login">Sign in</a></nav>
+        <nav aria-label="Footer navigation"><a href="#experience">The experience</a><a href="#floor-plan">Dashboard preview</a><a href="/sign-in">Sign in</a></nav>
       </div>
       <details id="story-assets" class="footer-credits">
         <summary>3D asset credits</summary>
