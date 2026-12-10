@@ -696,3 +696,53 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
   .avatar.xl{width:48px;height:48px;font-size:1rem}
   .secret-row .pin-input{max-width:none}
 }
+
+/* ---------- Lock screen, refined ---------- */
+.lock{background:linear-gradient(180deg,var(--lf-deep) 0,var(--lf-deep) 300px,var(--lf-cream) 300px);position:relative;isolation:isolate}
+.lock::before{content:"";position:absolute;inset:0 0 auto;height:300px;z-index:-1;background:radial-gradient(ellipse 60% 90% at 85% -10%,#c6e0ae2e,transparent 70%),radial-gradient(ellipse 50% 80% at 0% 100%,#385d4855,transparent 70%)}
+.lock-head{background:transparent;border:0;backdrop-filter:none;color:var(--lf-cream);max-width:1040px;width:100%;margin:0 auto;padding:18px 28px}
+.lock-head .brand-row{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:1.05rem}
+.lock-mark{width:34px;height:34px;border-radius:10px;background:var(--lf-cream);display:grid;place-items:center}
+.lock .net-pill{background:#ffffff12;border:1px solid #ffffff1f;color:var(--lf-cream);font-weight:600;backdrop-filter:blur(6px)}
+.lock .net-pill i{background:#8fd18a;box-shadow:0 0 0 3px #8fd18a33}
+.lock .net-pill.off{background:#e6a23c26;color:#f3c983;border-color:#e6a23c55}
+.lock-hero{max-width:1040px;width:100%;margin:0 auto;padding:22px 28px 0;color:var(--lf-cream)}
+.lock-time{display:flex;align-items:baseline;gap:12px;margin:0 0 10px;flex-wrap:wrap}
+.lock-time b{font-size:1rem;font-weight:700;color:var(--lf-mint);font-variant-numeric:tabular-nums}
+.lock-time span{font-size:.85rem;color:#c0d3c1}
+.lock-hero h1{font-size:clamp(2rem,5vw,2.9rem);line-height:1.05;letter-spacing:-.045em;margin:0;color:var(--lf-cream)}
+.lock-sub{margin:8px 0 0;color:#c0d3c1;font-size:.98rem}
+.lock-main{padding-top:28px}
+.lock-people{gap:14px}
+.people-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.lock .person{display:flex;align-items:center;gap:14px;justify-items:start;text-align:left;padding:14px 14px 14px 14px;border-radius:16px;background:#fffef7;border:1px solid #101e1814;box-shadow:0 1px 2px #101e180f,0 10px 28px -14px #101e1840;position:relative;overflow:hidden}
+.lock .person::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--pc);opacity:0;transition:opacity .15s}
+.lock .person:hover::before,.lock .person.on::before{opacity:1}
+.lock .person:hover{transform:translateY(-2px);box-shadow:0 2px 4px #101e1812,0 18px 36px -16px #101e1855}
+.lock .person.on{border-color:var(--lf-moss);box-shadow:0 0 0 3px #385d4826,0 10px 28px -14px #101e1840}
+.lock .person .avatar{width:52px;height:52px;font-size:1.05rem;box-shadow:0 0 0 3px #fffef7,0 0 0 5px color-mix(in srgb,var(--pc) 35%,transparent)}
+.person-text{display:grid;gap:3px;min-width:0;flex:1}
+.person-text strong{font-size:1.02rem;letter-spacing:-.01em;color:var(--lf-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}
+.person-text small{display:inline-flex;align-items:center;gap:5px;width:max-content;font-size:.76rem;font-weight:600;color:#385d48;background:#e8eedb;padding:3px 8px;border-radius:99px}
+.person-go{color:#8e9a8f;flex-shrink:0;transition:transform .15s,color .15s}
+.lock .person:hover .person-go{transform:translateX(3px);color:var(--lf-moss)}
+.lock .pinpad{box-shadow:0 30px 70px -20px #101e1866,0 0 0 1px #ffffff0d inset}
+.lock .pinpad-idle{background:linear-gradient(160deg,#1d3a2d,#101e18)}
+.lock-foot{max-width:1040px;width:100%;margin:0 auto;padding:16px 28px 22px;align-items:center;border-top:1px solid #101e1812}
+.lock-foot .link{color:#5b6b5f}
+.lock-owner{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.9rem;color:var(--lf-deep);text-decoration:none;padding:9px 14px;border-radius:10px;background:#fffef7;border:1px solid #101e181f}
+.lock-owner:hover{border-color:var(--lf-moss)}
+@media (max-width:760px){
+  .lock{background:linear-gradient(180deg,var(--lf-deep) 0,var(--lf-deep) 250px,var(--lf-cream) 250px)}
+  .lock::before{height:250px}
+  .lock-head{padding:14px 18px}
+  .lock-hero{padding:14px 18px 0}
+  .lock-hero.has-pick{display:none}
+  .lock-main{padding:22px 16px 12px}
+  .people-grid{grid-template-columns:1fr;gap:10px}
+  .lock .person{padding:12px 14px}
+  .lock .person .avatar{width:46px;height:46px;font-size:.95rem}
+  .lock-foot{padding:14px 18px calc(16px + env(safe-area-inset-bottom));justify-content:space-between}
+  .lock .net-pill{max-width:46vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:inline-block}
+}
+.lock .pinpad{background:linear-gradient(165deg,#244735 0%,#132a20 55%,#101e18 100%);border:1px solid #c6e0ae24}

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, ChefHat, Delete, Info, KeyRound, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { ArrowLeft, ChefHat, ChevronRight, ConciergeBell, Delete, Info, KeyRound, LogIn, Receipt, ShieldCheck, WifiOff } from 'lucide-react';
 import { actAsOwner, signInKitchen, unlockStaff, useSession } from '../../client/session';
 import { live, settingsOf, sortBy, useData } from '../../client/store';
 import { useSync } from '../../client/sync';
 import { roleLabels } from '../../lib/settings';
-import type { Staff } from '../../lib/types';
+import type { Staff, StaffRole } from '../../lib/types';
 import type { OwnerContext } from './App';
 import { Btn, cx } from './ui';
 
@@ -28,6 +28,9 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
   const [blockedUntil, setBlockedUntil] = useState(0);
 
   useEffect(() => { if (visible.length === 1 && !picked) setPicked(visible[0]); }, [visible.length]);
+  const now = useClock();
+  const hour = now.getHours();
+  const greet = hour < 5 ? 'Late shift' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   const press = async (digit: string) => {
     if (!picked || checking || Date.now() < blockedUntil) return;
@@ -54,25 +57,29 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
 
   return <div className="lock">
     <header className="lock-head">
-      <div className="brand-row"><img src="/mark.svg" width="30" height="30" alt="" /><span>{restaurant?.name}</span></div>
-      <span className={cx('net-pill', sync.network === 'offline' && 'off')}>{sync.network === 'offline' ? <><WifiOff size={14} /> Offline — working locally</> : <><i /> {session.device?.name}</>}</span>
+      <div className="brand-row"><span className="lock-mark"><img src="/mark.svg" width="22" height="22" alt="" /></span><span>{restaurant?.name}</span></div>
+      <span className={cx('net-pill', sync.network === 'offline' && 'off')}>{sync.network === 'offline' ? <><WifiOff size={14} /> Offline</> : <><i /> {session.device?.name}</>}</span>
     </header>
+    <div className={cx('lock-hero', picked && 'has-pick')}>
+      <p className="lock-time"><b>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b><span>{greet} · {now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })}</span></p>
+      <h1>Who’s on shift?</h1>
+      <p className="lock-sub">Tap your name, then enter your PIN.</p>
+    </div>
     <main className={cx('lock-main', picked && 'has-pick')}>
       <section className="lock-people">
-        <div className="lock-title"><h1>Who’s on shift?</h1><p className="muted">Tap your name, then enter your 4-digit PIN.</p></div>
         {owner.me && !session.owner && !owner.me.staff?.some((a) => a.restaurant_id === restaurant?.id) && <div className="alert warn" role="status"><Info size={16} /><span><b>{owner.me.user.email} has no access to {restaurant?.name}.</b> This device belongs to another restaurant. Switch to run your own restaurant here.</span><span className="spacer" />
           <button className="btn btn-primary btn-sm" onClick={() => { if (confirm(`Remove ${restaurant?.name ?? 'this restaurant'} from this device? Unsynced changes on it will be lost.`)) onReset(); }}>Switch restaurant</button>
           <button className="btn btn-soft btn-sm" onClick={() => owner.clerk?.signOut({ redirectUrl: '/app' })}>Sign out</button></div>}
         {visible.length ? <div className="people-grid">
-          {visible.map((s) => <button key={s.id} className={cx('person', picked?.id === s.id && 'on')} onClick={() => { setPicked(s); setPin(''); setError(''); }}>
+          {visible.map((s) => { const Icon = roleIcons[s.role]; return <button key={s.id} className={cx('person', picked?.id === s.id && 'on')} style={{ '--pc': s.color } as CSSProperties} onClick={() => { setPicked(s); setPin(''); setError(''); }}>
             <span className="avatar" style={{ background: s.color }}>{initials(s.name)}</span>
-            <strong>{s.name}</strong><small>{roleLabels[s.role]}</small>
-          </button>)}
+            <span className="person-text"><strong>{s.name}</strong><small><Icon size={13} /> {roleLabels[s.role]}</small></span>
+            <ChevronRight size={18} className="person-go" />
+          </button>; })}
         </div> : <p className="muted">No staff profiles yet. The owner adds them in Settings → Staff.</p>}
         <div className="lock-alt">
           {mode === 'kitchen' && settings.features.kitchenDisplay && <Btn variant="accent" size="lg" onClick={signInKitchen}><ChefHat size={18} /> Open kitchen display</Btn>}
-          {session.owner ? <Btn variant="primary" onClick={actAsOwner}><ShieldCheck size={16} /> Continue as {session.owner.role === 'owner' ? 'owner' : 'manager'}</Btn>
-            : !owner.me && <a className="btn btn-soft" href="/sign-in?redirect_url=/app"><LogIn size={16} /> Owner sign in</a>}
+          {session.owner && <Btn variant="primary" onClick={actAsOwner}><ShieldCheck size={16} /> Continue as {session.owner.role === 'owner' ? 'owner' : 'manager'}</Btn>}
         </div>
       </section>
       {picked ? <section className="pinpad" aria-label={`PIN for ${picked.name}`}>
@@ -93,8 +100,15 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
         <div className="pin-dots">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>
       </section>}
     </main>
-    <footer className="lock-foot"><button className="link small" onClick={() => { if (confirm('Remove this device from the restaurant? Unsynced changes on it will be lost.')) onReset(); }}>Unpair this device</button>{owner.me && <span className="muted small">Signed in as {owner.me.user.email}</span>}</footer>
+    <footer className="lock-foot">{!session.owner && !owner.me && <a className="lock-owner" href="/sign-in?redirect_url=/app"><LogIn size={15} /> Owner sign in</a>}<button className="link small" onClick={() => { if (confirm('Remove this device from the restaurant? Unsynced changes on it will be lost.')) onReset(); }}>Unpair this device</button>{owner.me && <span className="muted small">Signed in as {owner.me.user.email}</span>}</footer>
   </div>;
+}
+
+const roleIcons: Record<StaffRole, typeof ChefHat> = { waiter: ConciergeBell, kitchen: ChefHat, cashier: Receipt, manager: ShieldCheck };
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(t); }, []);
+  return now;
 }
 
 const initials = (name: string) => name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
