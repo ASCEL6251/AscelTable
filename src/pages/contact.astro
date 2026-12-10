@@ -8,6 +8,8 @@ const ways = [
   { icon: Phone, label: 'Phone', value: c.phone, href: c.phoneHref, sub: `Support and escalation desk, ${c.hours}.` },
   { icon: ShieldCheck, label: 'Privacy & data requests', value: c.privacy, href: `mailto:${c.privacy}`, sub: 'Access, correction, deletion or export of personal data.' },
 ];
+const topics = ['See a demo or get set up', 'Plans, billing or cancelling', 'Technical support', 'My data or privacy', 'Partnership or something else'];
+const sizes = ['Up to 10 tables', '10 to 30 tables', 'More than 30 tables', 'Several outlets', 'Cloud kitchen / takeaway only'];
 const faqs: [string, string][] = [
   ['How do I get started?', 'Create a workspace at asceltable.com, add your menu and tables, and pair your phones and tablets. Most restaurants are ready in an afternoon. You can also try the live demo first.'],
   ['Do I need special hardware?', 'No. AscelTable runs in the browser on the phones, tablets and laptops you already have, and keeps working offline.'],
@@ -20,6 +22,114 @@ const faqs: [string, string][] = [
   <div class="ct-wrap">
     <section class="site-width ct-ways">
       {ways.map(({ icon: Icon, label, value, href, sub }) => <a class="ct-way" href={href}><span class="ct-ic"><Icon size={20}/></span><small>{label}</small><b>{value}</b><p>{sub}</p><span class="ct-arrow"><ArrowUpRight size={18}/></span></a>)}
+    </section>
+
+    <section class="site-width ct-form" id="message">
+      <div class="ct-form-side">
+        <p class="ct-k">Send us a message</p>
+        <h2>A few quick questions, <i>then we take it from there.</i></h2>
+        <p>Answer one question at a time. It takes under a minute, and a real person from the AscelTable team replies by email within one working day.</p>
+        <ul class="ct-form-points">
+          <li>Demos and setup help for any restaurant, café or cloud kitchen</li>
+          <li>Plans, billing and cancellations</li>
+          <li>Technical support and data requests</li>
+        </ul>
+      </div>
+
+      <form class="wz" data-wiz data-contact novalidate>
+        <div class="wz-head"><span class="wz-kicker">Contact AscelTable</span><span class="wz-count" data-wiz-count>01 / 08</span></div>
+        <div class="wz-track" aria-hidden="true"><div class="wz-bar" data-wiz-bar></div></div>
+
+        <div class="wz-body" data-wiz-body>
+          <div class="wz-hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+
+          <section class="wz-step" data-step data-label="Topic" data-msg="Choose what your message is about.">
+            <p class="wz-n">01 →</p>
+            <h3 class="wz-q" tabindex="-1">What can we help you with?</h3>
+            <div class="wz-options">
+              {topics.map((t, i) => <label class="wz-opt" data-key={String.fromCharCode(65 + i)}><input type="radio" name="topic" value={t} /><kbd>{String.fromCharCode(65 + i)}</kbd><span data-text>{t}</span><i class="wz-tick" aria-hidden="true"></i></label>)}
+            </div>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-label="Business" data-optional hidden>
+            <p class="wz-n">02 →</p>
+            <h3 class="wz-q" tabindex="-1">What’s the name of your business?</h3>
+            <p class="wz-help">Optional. Helps us find your workspace if you already use AscelTable.</p>
+            <label class="wz-field"><input name="company" maxlength="160" autocomplete="organization" placeholder="e.g. Blue Door Café" /></label>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-label="Size" data-optional hidden>
+            <p class="wz-n">03 →</p>
+            <h3 class="wz-q" tabindex="-1">How big is your place?</h3>
+            <div class="wz-options">
+              {sizes.map((t, i) => <label class="wz-opt" data-key={String.fromCharCode(65 + i)}><input type="radio" name="size" value={t} /><kbd>{String.fromCharCode(65 + i)}</kbd><span data-text>{t}</span><i class="wz-tick" aria-hidden="true"></i></label>)}
+            </div>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-label="Message" hidden>
+            <p class="wz-n">04 →</p>
+            <h3 class="wz-q" tabindex="-1">Tell us a little more.</h3>
+            <p class="wz-help">What would you like to do, or what isn’t working?</p>
+            <label class="wz-field"><textarea name="message" rows="5" required data-min="10" maxlength="2500" data-msg="A sentence or two helps us reply properly (at least 10 characters)." placeholder="e.g. We have 14 tables and want guests to order from QR codes…"></textarea></label>
+            <p class="wz-hint">Ctrl/⌘ + Enter to continue</p>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-label="Name" hidden>
+            <p class="wz-n">05 →</p>
+            <h3 class="wz-q" tabindex="-1">Thanks. What’s your name?</h3>
+            <label class="wz-field"><input name="name" required data-min="2" maxlength="120" autocomplete="name" placeholder="Your name" data-msg="Please tell us your name." /></label>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-label="Email" hidden>
+            <p class="wz-n">06 →</p>
+            <h3 class="wz-q" tabindex="-1">Where should we reply?</h3>
+            <p class="wz-help">If you have an account, use the email you sign in with.</p>
+            <label class="wz-field"><input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@yourbusiness.com" data-msg="We need an email address to reply." /></label>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-label="Phone" data-optional hidden>
+            <p class="wz-n">07 →</p>
+            <h3 class="wz-q" tabindex="-1">A phone or WhatsApp number?</h3>
+            <p class="wz-help">Optional, in case a quick call is easier.</p>
+            <label class="wz-field"><input name="phone" type="tel" maxlength="32" autocomplete="tel" placeholder="+91 98765 43210" /></label>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <section class="wz-step" data-step data-review data-label="Review" hidden>
+            <p class="wz-n">08 →</p>
+            <h3 class="wz-q" tabindex="-1">Ready to send?</h3>
+            <div class="wz-summary" data-wiz-summary></div>
+            <p class="wz-legal">We use these details only to reply to you, as described in our <a href="/privacy">privacy policy</a>. Your message goes to the Ascelstack support team.</p>
+            <p class="wz-err" data-wiz-err role="alert" hidden></p>
+          </section>
+
+          <div class="wz-nav">
+            <button type="button" class="wz-back" data-wiz-back hidden>← Back</button>
+            <button type="button" class="wz-next" data-wiz-next data-send="Send message"><span data-wiz-next-label>Continue</span> →</button>
+            <span class="wz-enter">press <b>Enter ↵</b></span>
+          </div>
+        </div>
+
+        <div class="wz-loader" data-wiz-loader hidden role="status" aria-live="polite">
+          <div class="wz-spin" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="wz-loader-text" data-wiz-loader-text>Sending…</p>
+          <div class="wz-loader-bar" aria-hidden="true"><span></span></div>
+        </div>
+
+        <div class="wz-done" data-wiz-done hidden>
+          <div class="wz-done-ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline class="wz-check" points="20 6 9 17 4 12"></polyline></svg></div>
+          <h3 tabindex="-1">Message sent.</h3>
+          <p>Thanks! We’ll reply to <b data-reply-email>your email</b> within one working day.</p>
+          <div class="wz-ref"><span>Reference</span><b data-ref>ENQ-0000</b></div>
+          <div class="wz-done-acts"><a class="sp-btn" href="/app/?demo">Try the live demo</a><button type="button" class="wz-back" data-again>Send another message</button></div>
+        </div>
+      </form>
     </section>
 
     <section class="site-width ct-split">
@@ -74,4 +184,126 @@ const faqs: [string, string][] = [
   .ct-list p{margin-top:10px;color:#526256;line-height:1.6}
   @media(max-width:900px){.ct-ways{grid-template-columns:1fr}.ct-split,.ct-faq{grid-template-columns:1fr;gap:20px}}
   @media(max-width:600px){.ct-wrap{padding:44px 0 64px;gap:40px}}
+</style>
+
+<script>
+  import { wizard } from '../client/wizard';
+  // Messages land in the Ascelstack enquiries inbox (ascelstack.com allows this site through CORS).
+  const ENDPOINT = import.meta.env.DEV ? 'http://localhost:4330/api/inquiries' : 'https://ascelstack.com/api/inquiries';
+  const form = document.querySelector<HTMLFormElement>('[data-contact]');
+  if (form) {
+    let startedAt = Date.now();
+    const wiz = wizard(form, {
+      loading: ['Sending your message…', 'Finding the right person…', 'Creating your reference…'],
+      minLoadingMs: 2000,
+      async submit(data) {
+        const s = (k: string) => String(data.get(k) ?? '').trim();
+        const message = [`AscelTable · ${s('topic')}`, ...(s('size') ? [`Size: ${s('size')}`] : []), '', s('message')].join('\n');
+        const res = await fetch(ENDPOINT, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: s('name'), email: s('email'), message,
+            phone: s('phone') || undefined,
+            company: s('company') || undefined,
+            category: 'restaurant',
+            areas: [],
+            website: s('website') || undefined,
+            page: '/contact',
+            startedAt,
+          }),
+        }).catch(() => { throw new Error('We couldn’t reach our server. Check your connection, or email support@ascelstack.com.'); });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof body.error === 'string' && body.error.includes(' ') ? body.error : 'Please check your details and try again, or email support@ascelstack.com.');
+        form.querySelector('[data-ref]')!.textContent = body.reference ?? '';
+        form.querySelector('[data-reply-email]')!.textContent = s('email');
+        return body;
+      },
+    });
+    form.querySelector('[data-again]')?.addEventListener('click', () => { wiz.reset(); startedAt = Date.now(); });
+  }
+</script>
+
+<style is:global>
+  .ct-form{display:grid;grid-template-columns:.85fr 1.15fr;gap:40px;align-items:start;scroll-margin-top:90px}
+  .ct-form-side h2{font-size:clamp(1.9rem,4vw,3rem);letter-spacing:-.045em;line-height:1.05}
+  .ct-form-side h2 i{font-family:var(--serif);font-weight:400;color:#4e8a63;letter-spacing:-.02em}
+  .ct-form-side>p:not(.ct-k){margin-top:14px;color:#526256;line-height:1.6}
+  .ct-form-points{margin-top:18px;display:grid;gap:8px;padding:0;list-style:none}
+  .ct-form-points li{position:relative;padding-left:24px;color:#344238}
+  .ct-form-points li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border-radius:50%;background:#c6e0ae;box-shadow:inset 0 0 0 3px #4e8a63}
+
+  .wz{position:relative;display:grid;min-height:500px;padding:clamp(22px,4vw,34px);background:#fffefa;border:1px solid #d8dfd5;border-radius:22px;box-shadow:0 40px 80px -50px #1d2b2366;overflow:hidden;color:#1d2b23}
+  .wz [hidden]{display:none!important}
+  .wz-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .wz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:600 .72rem "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+  .wz-kicker{color:#4e8a63}.wz-count{color:#7a8a7e;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  .wz-track{height:4px;border-radius:4px;background:#e7ece2;overflow:hidden;margin-bottom:28px}
+  .wz-bar{height:100%;background:linear-gradient(90deg,#2f5a43,#9cc57f);transform-origin:left;transform:scaleX(.02);transition:transform .6s cubic-bezier(.22,1,.36,1)}
+  .wz-body{display:grid;gap:22px}
+  .wz-step{display:grid;gap:12px;align-content:start;min-height:290px}
+  .wz-in-f{animation:wz-in-f .5s cubic-bezier(.22,1,.36,1) both}.wz-in-b{animation:wz-in-b .5s cubic-bezier(.22,1,.36,1) both}
+  @keyframes wz-in-f{from{opacity:0;transform:translateY(18px)}}@keyframes wz-in-b{from{opacity:0;transform:translateY(-18px)}}
+  .wz-n{font:600 .78rem "JetBrains Mono",ui-monospace,monospace;color:#4e8a63}
+  .wz-q{font-size:clamp(1.45rem,1.1rem + 1.3vw,2rem);letter-spacing:-.035em;line-height:1.12;outline:none}
+  .wz-help{color:#526256;margin-top:-4px}
+  .wz-options{display:grid;gap:8px}
+  .wz-opt{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #d8dfd5;border-radius:13px;background:#f7f8f3;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+  .wz-opt:hover{border-color:#8fb07f}.wz-opt:active{transform:scale(.99)}
+  .wz-opt input{position:absolute;opacity:0;pointer-events:none}
+  .wz-opt kbd{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;border:1px solid #cfd8cb;background:#fff;font:600 .72rem "JetBrains Mono",ui-monospace,monospace;color:#4e8a63;transition:background .2s,color .2s}
+  .wz-opt span{flex:1;font-weight:600}
+  .wz-tick{width:18px;height:18px;border-radius:50%;border:1.5px solid #cfd8cb;transition:background .2s,border-color .2s}
+  .wz-opt:has(input:checked){border-color:#2f5a43;background:#e8f1df}
+  .wz-opt:has(input:checked) kbd{background:#2f5a43;color:#fff;border-color:#2f5a43}
+  .wz-opt:has(input:checked) .wz-tick{background:#2f5a43 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/62% no-repeat;border-color:#2f5a43}
+  .wz-opt:has(input:focus-visible){outline:2px solid #4e8a63;outline-offset:2px}
+  .wz-field{display:block}
+  .wz-field input,.wz-field textarea{width:100%;font:inherit;font-size:1.1rem;padding:14px 16px;border:1px solid #cfd8cb;border-radius:13px;background:#fff;color:inherit;transition:border-color .2s,box-shadow .2s}
+  .wz-field textarea{resize:vertical;min-height:130px;line-height:1.5}
+  .wz-field :is(input,textarea):focus{outline:none;border-color:#4e8a63;box-shadow:0 0 0 4px #c6e0ae66}
+  .wz-hint{font:500 .72rem "JetBrains Mono",ui-monospace,monospace;color:#7a8a7e;margin-top:-4px}
+  .wz-err{color:#a3372c;font-size:.9rem;font-weight:600}
+  .wz-invalid .wz-field :is(input,textarea){border-color:#c0483b}
+  .wz-invalid .wz-options{animation:wz-shake .4s}
+  @keyframes wz-shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .wz-summary{display:grid;border:1px solid #dfe5db;border-radius:13px;overflow:hidden}
+  .wz-row{display:grid;grid-template-columns:7.5rem 1fr auto;gap:12px;align-items:baseline;padding:10px 14px;border-top:1px solid #e7ece2;font-size:.93rem}
+  .wz-row:first-child{border-top:0}
+  .wz-row-q{font:600 .7rem "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;color:#7a8a7e}
+  .wz-row-a{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .wz-empty{color:#98a59b;font-style:italic}
+  .wz-edit{background:none;border:0;padding:0;font:700 .8rem inherit;color:#2f6a45;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .wz-legal{font-size:.82rem;color:#647468}.wz-legal a{color:#2f6a45;text-decoration:underline}
+  .wz-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .wz-next,.wz-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;transition:background .2s,transform .15s}
+  .wz-next{min-width:9rem;background:#1f3a2c;color:#fff;border:0}.wz-next:hover{background:#2f5a43}.wz-next:active{transform:scale(.98)}
+  .wz-next.wz-send{background:#2f6a45}
+  .wz-next:disabled{opacity:.6;cursor:default}
+  .wz-back{background:transparent;color:#1d2b23;border:1px solid #cfd8cb}.wz-back:hover{background:#f1f4ec}
+  .wz-enter{font:500 .72rem "JetBrains Mono",ui-monospace,monospace;color:#7a8a7e}.wz-enter b{color:#1d2b23}
+  .wz-loader{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#fffefaeb;backdrop-filter:blur(6px);border-radius:inherit;animation:wz-fade .3s both}
+  @keyframes wz-fade{from{opacity:0}}
+  .wz-spin{position:relative;width:62px;height:62px}
+  .wz-spin i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#2f5a43;animation:wz-rot 1.1s cubic-bezier(.5,.1,.4,.9) infinite}
+  .wz-spin i:nth-child(2){inset:9px;border-top-color:#9cc57f;animation-duration:1.5s;animation-direction:reverse}
+  .wz-spin i:nth-child(3){inset:18px;border-top-color:#4e8a63;animation-duration:.9s}
+  @keyframes wz-rot{to{transform:rotate(360deg)}}
+  .wz-loader-text{font-size:1.2rem;font-weight:700;letter-spacing:-.02em}
+  .wz-loader-bar{width:min(220px,60%);height:4px;border-radius:4px;background:#e7ece2;overflow:hidden}
+  .wz-loader-bar span{display:block;height:100%;width:40%;background:#4e8a63;border-radius:inherit;animation:wz-slide 1.2s ease-in-out infinite}
+  @keyframes wz-slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+  .wz-done{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;min-height:430px;animation:wz-in-f .6s cubic-bezier(.22,1,.36,1) both}
+  .wz-done-ic{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#e3ecd9;color:#2f5a43;border:1px solid #9cc57f}
+  .wz-check{stroke-dasharray:30;stroke-dashoffset:30;animation:wz-draw .6s .2s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes wz-draw{to{stroke-dashoffset:0}}
+  .wz-done h3{font-size:1.8rem;letter-spacing:-.04em;outline:none}.wz-done p{color:#526256}
+  .wz-ref{display:grid;gap:4px;padding:12px 22px;border:1px dashed #9cc57f;border-radius:13px}
+  .wz-ref span{font:600 .7rem "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;color:#7a8a7e}.wz-ref b{font:700 1.1rem "JetBrains Mono",ui-monospace,monospace;color:#1f3a2c}
+  .wz-done-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  @media(max-width:900px){.ct-form{grid-template-columns:1fr;gap:22px}}
+  @media(max-width:600px){.wz{min-height:0;padding:20px}.wz-step{min-height:0}.wz-row{grid-template-columns:1fr auto}.wz-row-a{grid-column:1/-1;grid-row:2}.wz-enter{display:none}.wz-next{flex:1}}
+  @media(prefers-reduced-motion:reduce){.wz-in-f,.wz-in-b,.wz-done,.wz-loader{animation:none}.wz-bar{transition:none}}
 </style>

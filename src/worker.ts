@@ -19,7 +19,7 @@ function securityHeaders(response: Response, env: AppEnv, path: string) {
     headers.set('Content-Security-Policy', [
       "default-src 'self'",
       `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${clerk} https://*.clerk.com https://challenges.cloudflare.com https://static.cloudflareinsights.com`,
-      `connect-src 'self' blob: data: ${clerk} https://*.clerk.com https://*.clerk.com:* ${new URL(env.PUBLIC_ORIGIN).protocol === 'https:' ? 'wss' : 'ws'}://${new URL(env.PUBLIC_ORIGIN).host} https://clerk-telemetry.com https://cloudflareinsights.com`,
+      `connect-src 'self' blob: data: ${clerk} https://*.clerk.com https://*.clerk.com:* ${new URL(env.PUBLIC_ORIGIN).protocol === 'https:' ? 'wss' : 'ws'}://${new URL(env.PUBLIC_ORIGIN).host} https://clerk-telemetry.com https://cloudflareinsights.com https://ascelstack.com${new URL(env.PUBLIC_ORIGIN).protocol === 'https:' ? '' : ' http://localhost:4330'}`,
       "img-src 'self' data: blob: https://img.clerk.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
