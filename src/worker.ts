@@ -35,6 +35,25 @@ function securityHeaders(response: Response, env: AppEnv, path: string) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers, webSocket: (response as Response & { webSocket?: WebSocket }).webSocket });
 }
 
+async function serveMedia(request: Request, env: AppEnv, url: URL) {
+  const asset = await env.ASSETS.fetch(new Request(url, { method: 'GET' }));
+  if (!asset.ok) return asset;
+  const headers = new Headers(asset.headers);
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('Cache-Control', 'public, max-age=604800');
+  const head = request.method === 'HEAD';
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') ?? '');
+  if (!range || (!range[1] && !range[2])) return new Response(head ? null : asset.body, { status: 200, headers });
+  const data = await asset.arrayBuffer();
+  const size = data.byteLength;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (start >= size || end < start) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', String(end - start + 1));
+  return new Response(head ? null : data.slice(start, end + 1), { status: 206, headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -45,6 +64,10 @@ export default {
     if (url.pathname.startsWith('/api/v1/')) {
       const response = await handleApi(request, env, ctx);
       return response.status === 101 ? response : securityHeaders(response, env, url.pathname);
+    }
+    // Landing-page media: answer byte ranges so Safari and iOS can stream the video.
+    if (url.pathname.startsWith('/media/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      return securityHeaders(await serveMedia(request, env, url), env, url.pathname);
     }
     // Client-routed pages: every /app/*, /sign-in/*, /sign-up/* URL serves its static shell.
     const spa = /^\/(app|sign-in|sign-up)(\/|$)/.exec(url.pathname);
