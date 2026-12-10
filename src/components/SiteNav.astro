@@ -1,13 +1,18 @@
 ---
 import { ArrowUpRight } from 'lucide-react';
-const links: [string, string][] = [['#experience', 'Experience'], ['#watch', 'Watch it work'], ['#floor-plan', 'Floor plan'], ['#service', 'Workflow']];
+interface Props { home?: boolean }
+const { home = true } = Astro.props;
+// On inner pages the section links point back to the landing page, and About/Contact join the menu.
+const links: [string, string][] = home
+  ? [['#experience', 'Experience'], ['#watch', 'Watch it work'], ['#floor-plan', 'Floor plan'], ['#service', 'Workflow']]
+  : [['/#experience', 'Experience'], ['/#watch', 'Watch it work'], ['/about', 'About'], ['/contact', 'Contact']];
 ---
 <header class="nav-shell" data-nav>
   <div class="nav-bar">
     <a class="nav-brand" href="/" aria-label="AscelTable home"><img src="/mark-light.svg" width="30" height="30" alt=""/><span>Ascel<em>Table</em></span></a>
     <nav class="nav-links" aria-label="Main navigation" data-nav-links>
       <span class="nav-glide" aria-hidden="true"></span>
-      {links.map(([href, label]) => <a href={href} data-spy={href.slice(1)}>{label}</a>)}
+      {links.map(([href, label]) => <a href={href} data-spy={home ? href.slice(1) : undefined} aria-current={!home && Astro.url.pathname.replace(/\/$/, '') === href ? 'page' : undefined}>{label}</a>)}
     </nav>
     <div class="nav-cta">
       <a class="nav-text" href="/app/?demo">Live demo</a>

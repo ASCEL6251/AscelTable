@@ -10,6 +10,9 @@ type Mode = 'in' | 'up';
 type Clerk = ClerkLike & { client: any; setActive(p: { session: string | null; redirectUrl?: string }): Promise<void>; handleRedirectCallback(p: Record<string, unknown>): Promise<void> };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+/** Version of the Terms and Privacy policy a new account agrees to (their "last updated" date). */
+export const CONSENT_VERSION = '2026-12-10';
+
 const google = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
 function message(e: unknown, fallback = 'Something went wrong. Try again.') {
@@ -62,9 +65,34 @@ export function mountAuth(el: HTMLElement, clerk: Clerk, mode: Mode, redirect: s
   const googleButton = `<button type="button" class="af-google" data-google>${google}<span>Continue with Google</span></button><div class="af-or"><span>or</span></div>`;
   const ssoBack = `/${mode === 'in' ? 'sign-in' : 'sign-up'}?sso=1&redirect_url=${encodeURIComponent(redirect)}`;
   const withGoogle = () => on('[data-google]', async () => {
-    const resource = mode === 'in' ? clerk.client.signIn : clerk.client.signUp;
-    await resource.authenticateWithRedirect({ strategy: 'oauth_google', redirectUrl: ssoBack, redirectUrlComplete: redirect });
+    if (mode === 'up') {
+      if (!consented()) return needConsent();
+      await clerk.client.signUp.authenticateWithRedirect({ strategy: 'oauth_google', redirectUrl: ssoBack, redirectUrlComplete: redirect, unsafeMetadata: { consent: consentRecord('google') } });
+      return;
+    }
+    await clerk.client.signIn.authenticateWithRedirect({ strategy: 'oauth_google', redirectUrl: ssoBack, redirectUrlComplete: redirect });
   });
+
+  // DPDP Act 2023 / DPDP Rules 2025: free, specific, informed consent given by a clear affirmative
+  // action (an unticked box), with an itemised notice and a record of what was agreed and when.
+  const consented = () => !!el.querySelector<HTMLInputElement>('input[name=consent]')?.checked;
+  const needConsent = () => {
+    const box = el.querySelector<HTMLElement>('.af-consent');
+    box?.classList.add('is-missing');
+    box?.querySelector('input')?.focus();
+    showError('Please confirm you are 18 or over and agree to the Terms and Privacy policy to continue.');
+  };
+  const consentRecord = (method: 'email' | 'google') => ({ terms: CONSENT_VERSION, privacy: CONSENT_VERSION, age18: true, method, at: new Date().toISOString() });
+  const consentBlock = `
+    <details class="af-notice"><summary>What we collect and why</summary>
+      <ul>
+        <li><b>Your name and email</b>, to create your account, sign you in and send essential service messages.</li>
+        <li><b>Your restaurant's data</b> (menu, tables, orders, staff), to run your workspace. We process it for you and never sell it or use it for ads.</li>
+        <li><b>Device and log data</b> (IP, browser), to keep the service secure.</li>
+      </ul>
+      <p>Stored with Clerk, Cloudflare and InsForge, who may process it outside India. You can access, correct or erase your data, nominate someone, and <b>withdraw consent at any time</b> by writing to <a href="mailto:privacy@ascelstack.com">privacy@ascelstack.com</a> (our Grievance Officer, reply within 30 days). You can also complain to the Data Protection Board of India. <a href="/privacy" target="_blank" rel="noopener">Full privacy policy</a></p>
+    </details>
+    <label class="af-consent"><input type="checkbox" name="consent" value="yes" required /><span>I am 18 or older, I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of service</a> and <a href="/refunds" target="_blank" rel="noopener">Refund policy</a>, and I consent to Ascelstack processing my personal data as described in the <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>`;
 
   // ---------------------------------------------------------------- sign in
 
@@ -78,7 +106,7 @@ export function mountAuth(el: HTMLElement, clerk: Clerk, mode: Mode, redirect: s
         <button class="af-primary" type="submit">Sign in</button>
         <button class="af-secondary" type="button" data-code>Email me a sign-in code</button>
       </form>
-      <p class="af-foot">New to AscelTable? <a href="/sign-up?redirect_url=${encodeURIComponent(redirect)}">Create an account</a></p>`);
+      <div class="af-new"><div><b>New to AscelTable?</b><span>Set up your restaurant in minutes. Staff: ask your owner to add your email first.</span></div><a href="/sign-up?redirect_url=${encodeURIComponent(redirect)}">Create an account</a></div>`);
     withGoogle();
     const email = () => (el.querySelector<HTMLInputElement>('input[name=email]')!.value || '').trim();
     on('[data-forgot]', () => { ctx.email = email(); resetStart(); });
@@ -168,17 +196,20 @@ export function mountAuth(el: HTMLElement, clerk: Clerk, mode: Mode, redirect: s
         <div class="af-row">${field('first', 'First name', 'text', 'autocomplete="given-name" maxlength="60"')}${field('last', 'Last name', 'text', 'autocomplete="family-name" maxlength="60"')}</div>
         ${field('email', 'Email address', 'email', `autocomplete="email" required maxlength="200" value="${esc(ctx.email)}" placeholder="you@restaurant.com"`)}
         ${field('password', 'Password', 'password', 'autocomplete="new-password" minlength="8" maxlength="128" required placeholder="At least 8 characters"')}
+        ${consentBlock}
         <div id="clerk-captcha"></div>${errorBox}
-        <button class="af-primary" type="submit">Create account</button>
+        <button class="af-primary" type="submit">Agree and create account</button>
       </form>
       <p class="af-foot">Already have an account? <a href="/sign-in?redirect_url=${encodeURIComponent(redirect)}">Sign in</a></p>`);
     withGoogle();
+    el.querySelector('input[name=consent]')?.addEventListener('change', () => { el.querySelector('.af-consent')?.classList.remove('is-missing'); const p = el.querySelector<HTMLElement>('.af-error'); if (p) p.hidden = true; });
     onSubmit(async (data) => {
       ctx.email = String(data.get('email') ?? '').trim();
       const password = String(data.get('password') ?? '');
       if (!ctx.email.includes('@')) throw new Error('Enter your email address.');
       if (password.length < 8) throw new Error('Use at least 8 characters for the password.');
-      const base = { emailAddress: ctx.email, password };
+      if (!consented()) return needConsent();
+      const base = { emailAddress: ctx.email, password, unsafeMetadata: { consent: consentRecord('email') } };
       const names: Record<string, string> = {};
       if (String(data.get('first') ?? '').trim()) names.firstName = String(data.get('first')).trim();
       if (String(data.get('last') ?? '').trim()) names.lastName = String(data.get('last')).trim();

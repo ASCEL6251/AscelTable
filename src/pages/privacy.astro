@@ -1,52 +1,154 @@
 ---
 import LegalPage from '../components/LegalPage.astro';
+import { company as c } from '../lib/company';
 export const prerender = true;
-const contact = 'ascelstack.servise@gmail.com';
+const toc: [string, string][] = [
+  ['summary', 'In short'], ['who', 'Who we are'], ['roles', 'Our role'], ['data', 'Data we collect'], ['purposes', 'Why we use it'],
+  ['basis', 'Consent & legal basis'], ['sharing', 'Who we share it with'], ['transfers', 'Where it is stored'], ['device', 'Cookies & device storage'],
+  ['retention', 'How long we keep it'], ['security', 'Security'], ['rights', 'Your rights'], ['withdraw', 'Withdrawing consent'],
+  ['children', 'Children'], ['breach', 'Data breaches'], ['changes', 'Changes'], ['grievance', 'Grievance officer'],
+];
 ---
-<LegalPage title="Privacy policy" description="How AscelTable collects, uses and protects personal data." updated="10 December 2026">
-  <p>AscelTable (asceltable.com) is a restaurant operations service run by ASCELSTACK. This policy explains what personal data we handle when restaurants and their staff use AscelTable, and when guests order through a table QR code.</p>
+<LegalPage title="Privacy policy" heading="Privacy <i>policy.</i>" description="How AscelTable collects, uses, shares and protects personal data, and the rights you have." updated="10 December 2026" lead="This notice explains, in plain language, what personal data AscelTable handles, why, and how you can control it. It is written to meet India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025." toc={toc}>
+  <section id="summary">
+    <h2>In short</h2>
+    <div class="sp-callout">
+      <p>We collect only what we need to run your restaurant workspace and guest ordering.</p>
+      <p>We do not sell personal data, and we do not use it for advertising or profiling.</p>
+      <p>We use only essential cookies and device storage. Nothing for tracking or ads.</p>
+      <p>You can access, correct, delete or export your data at any time by writing to <a href={`mailto:${c.privacy}`}>{c.privacy}</a>.</p>
+    </div>
+  </section>
 
-  <h2>Data we collect</h2>
-  <ul>
-    <li><strong>Account data.</strong> When you sign up we receive your name, email address and whether it is verified. If you sign in with Google, Google shares only your name, email address and profile picture with us.</li>
-    <li><strong>Restaurant data.</strong> The details you enter: restaurant name, floor plans, tables, menus, prices, staff names and roles, orders, bills and payments recorded at your counter.</li>
-    <li><strong>Customer details you record.</strong> Staff may add a customer's name and phone number to an order or bill, for example for takeaway. The restaurant decides whether to collect this.</li>
-    <li><strong>Guest ordering.</strong> Guests who scan a table QR code can browse the menu and place orders without an account. We store the order and a random device identifier so the guest can follow their order.</li>
-    <li><strong>Technical data.</strong> IP address, browser type and request logs, used for security, rate limiting and fixing errors.</li>
-  </ul>
+  <section id="who">
+    <h2>Who we are</h2>
+    <p>AscelTable (asceltable.com, its apps and the table QR pages at qr.asceltable.com) is a restaurant operations service made and run by <strong>{c.legal}</strong> ("we", "us"), {c.address}.</p>
+  </section>
 
-  <h2>How we use it</h2>
-  <ul>
-    <li>To provide the service: sign-in, running your restaurant workspace, syncing devices and showing guests their order status.</li>
-    <li>To keep the service secure and prevent abuse.</li>
-    <li>To manage your subscription and contact you about your account.</li>
-  </ul>
-  <p>We do not sell personal data and we do not use it for advertising.</p>
+  <section id="roles">
+    <h2>Our role</h2>
+    <ul>
+      <li><strong>For your account,</strong> such as an owner's or staff member's sign-in details, we decide why and how the data is used. Under the DPDP Act we are the <em>Data Fiduciary</em>.</li>
+      <li><strong>For data a restaurant puts into AscelTable,</strong> such as its menu, orders and any customer names or phone numbers its staff record, the restaurant is the Data Fiduciary and we process that data on its behalf as a <em>Data Processor</em>. We use it only to provide the service to that restaurant.</li>
+      <li><strong>Guests ordering from a table QR code</strong> are ordering from the restaurant. Questions about an order or a bill should go to the restaurant first. We will help the restaurant answer them.</li>
+    </ul>
+  </section>
 
-  <h2>Service providers</h2>
-  <p>We use these providers to run AscelTable. They process data on our behalf:</p>
-  <ul>
-    <li><strong>Clerk</strong>: sign-in and account management.</li>
-    <li><strong>Cloudflare</strong>: hosting, networking and security.</li>
-    <li><strong>InsForge</strong>: database hosting.</li>
-    <li><strong>Google</strong>: only if you choose "Continue with Google".</li>
-  </ul>
+  <section id="data">
+    <h2>Data we collect</h2>
+    <table class="sp-table">
+      <thead><tr><th>Who</th><th>What</th><th>Where it comes from</th></tr></thead>
+      <tbody>
+        <tr><td>Owners and managers</td><td>Name, email address, verification status, profile picture if you sign in with Google, the restaurants you belong to and your role.</td><td>You, through sign-up, or Google if you choose "Continue with Google".</td></tr>
+        <tr><td>Staff</td><td>Display name, role, colour and a 4-digit PIN (stored only as a keyed hash), plus the actions they take, such as orders sent and bills settled, for the restaurant's activity log.</td><td>The restaurant owner or manager.</td></tr>
+        <tr><td>Restaurant customers</td><td>Optional name and phone number on a takeaway, delivery or bill, if staff record them.</td><td>The restaurant.</td></tr>
+        <tr><td>Guests at a table</td><td>The dishes ordered, any note for the kitchen, the table, the time, and waiter-call or bill requests. No account, name or phone number is needed.</td><td>The guest, through the table QR page.</td></tr>
+        <tr><td>Devices</td><td>Device name and mode (for example "Kitchen tablet"), a pairing token stored as a hash, and sync timestamps.</td><td>The restaurant, when it pairs a device.</td></tr>
+        <tr><td>Everyone</td><td>IP address, browser and device type, and request logs.</td><td>Your browser, automatically, when you use the service.</td></tr>
+      </tbody>
+    </table>
+    <p>We do not collect payment card numbers. If AscelTable subscriptions are paid online, the payment is handled by our payment provider, which sends us only the result, plan and amount.</p>
+  </section>
 
-  <h2>Data stored on your device</h2>
-  <p>AscelTable works offline, so the app keeps a copy of your restaurant data in your browser's local storage until it syncs. Sign-in uses essential cookies. We do not use advertising or tracking cookies.</p>
+  <section id="purposes">
+    <h2>Why we use it</h2>
+    <ul>
+      <li><strong>To provide the service:</strong> signing you in, running the workspace, syncing orders, tickets and bills between devices, and showing guests the status of their order.</li>
+      <li><strong>To keep it secure:</strong> preventing abuse and fraud, rate-limiting requests and investigating incidents.</li>
+      <li><strong>To run your subscription:</strong> plan status, renewals and invoices.</li>
+      <li><strong>To support you:</strong> answering questions and sending essential service messages, such as security notices or changes to these terms.</li>
+      <li><strong>To meet legal duties:</strong> keeping billing and tax records, and responding to lawful requests.</li>
+    </ul>
+    <p>We do not use your data for advertising, sell it, or use restaurant or guest data to train AI models.</p>
+  </section>
 
-  <h2>Retention</h2>
-  <p>We keep account and restaurant data while your account is active. If you ask us to delete your account, we delete or anonymise your data within 30 days, except records we must keep by law, such as billing records.</p>
+  <section id="basis">
+    <h2>Consent and legal basis</h2>
+    <p>We process account data with your consent, given when you create an account and accept this notice, and for legitimate uses the DPDP Act allows, such as complying with law and responding to emergencies. Restaurants are responsible for having a lawful basis, such as consent, for the customer details their staff record. Guests give the information in an order voluntarily so the restaurant can serve it.</p>
+  </section>
 
-  <h2>Your rights</h2>
-  <p>You can ask to access, correct or delete your personal data, or withdraw consent, by emailing <a href={`mailto:${contact}`}>{contact}</a>. Restaurants control the customer details they record; guests should contact the restaurant first.</p>
+  <section id="sharing">
+    <h2>Who we share it with</h2>
+    <p>We share personal data only with service providers that help us run AscelTable, under contracts that require them to protect it and use it only for us:</p>
+    <table class="sp-table">
+      <thead><tr><th>Provider</th><th>What they do</th></tr></thead>
+      <tbody>
+        <tr><td>Clerk</td><td>Sign-in and account management.</td></tr>
+        <tr><td>Cloudflare</td><td>Hosting, content delivery, live device sync, security and rate limiting.</td></tr>
+        <tr><td>InsForge</td><td>Database hosting for restaurant workspaces.</td></tr>
+        <tr><td>Google</td><td>Only if you choose "Continue with Google", and fonts on the guest menu page.</td></tr>
+      </tbody>
+    </table>
+    <p>We may also disclose data if the law requires it, to protect people's safety, or as part of a merger or sale of the business, in which case this notice will continue to apply.</p>
+  </section>
 
-  <h2>Security</h2>
-  <p>Data is encrypted in transit. Access to restaurant data is limited to that restaurant's authorised staff, and administrative access is restricted to verified ASCELSTACK staff.</p>
+  <section id="transfers">
+    <h2>Where it is stored</h2>
+    <p>Restaurant data is stored in a database in the Asia-Pacific region. Our providers may process data in other countries, including the United States, to deliver and secure the service. We transfer data outside India only as the DPDP Act permits, and we choose providers with strong security and data protection commitments.</p>
+  </section>
 
-  <h2>Changes</h2>
-  <p>We will post changes to this policy on this page and update the date above.</p>
+  <section id="device">
+    <h2>Cookies and device storage</h2>
+    <p>Sign-in uses essential cookies. Because AscelTable keeps working offline, the app stores a copy of your restaurant's data in your browser until it syncs. Guests' order references are kept on their phone for 12 hours so they can follow their order. We do not use advertising or tracking cookies. See the <a href="/cookies">cookie policy</a> for the full list and your choices.</p>
+  </section>
 
-  <h2>Contact</h2>
-  <p>Questions about privacy: <a href={`mailto:${contact}`}>{contact}</a>.</p>
+  <section id="retention">
+    <h2>How long we keep it</h2>
+    <ul>
+      <li><strong>Account and restaurant data:</strong> while the account is active. After you ask us to delete it, we delete or anonymise it within 30 days.</li>
+      <li><strong>Guest requests:</strong> shown to the guest for 12 hours. The order itself stays in the restaurant's records like any other order.</li>
+      <li><strong>Security logs:</strong> at least 180 days, as CERT-In directions require, and no longer than one year.</li>
+      <li><strong>Billing and tax records:</strong> for as long as tax law requires, usually up to 8 years.</li>
+    </ul>
+    <p>If an account is inactive for three years, we will let the owner know at least 48 hours before deleting its data, as the DPDP Rules require.</p>
+  </section>
+
+  <section id="security">
+    <h2>Security</h2>
+    <p>Data is encrypted in transit (HTTPS/TLS). Each restaurant's data is kept separate and can be read only by its own signed-in members and paired devices. Staff PINs and device tokens are stored as hashes, never as plain text. Administrative access is limited to authorised Ascelstack staff and is logged. Read more on our <a href="/security">security page</a>.</p>
+  </section>
+
+  <section id="rights">
+    <h2>Your rights</h2>
+    <p>Under the DPDP Act, and similar laws where they apply to you, you can ask to:</p>
+    <ul>
+      <li><strong>Access</strong> a summary of the personal data we hold about you and who we have shared it with.</li>
+      <li><strong>Correct, complete or update</strong> it.</li>
+      <li><strong>Erase</strong> it, unless we must keep it by law.</li>
+      <li><strong>Export</strong> your restaurant's data.</li>
+      <li><strong>Nominate</strong> someone to exercise these rights for you if you die or become unable to.</li>
+      <li><strong>Raise a grievance</strong> with us, and then with the Data Protection Board of India if you are not satisfied.</li>
+    </ul>
+    <p>Write to <a href={`mailto:${c.privacy}`}>{c.privacy}</a> from the email on your account. We may ask you to confirm your identity. We reply within 30 days. If you are a guest or customer of a restaurant, the restaurant can also correct or remove details it recorded.</p>
+  </section>
+
+  <section id="withdraw">
+    <h2>Withdrawing consent</h2>
+    <p>You can withdraw consent as easily as you gave it: email <a href={`mailto:${c.privacy}`}>{c.privacy}</a> with the subject "Withdraw consent". We will stop processing your data, except where the law requires us to keep it, and ask our providers to do the same. Withdrawing consent does not affect processing that happened before.</p>
+  </section>
+
+  <section id="children">
+    <h2>Children</h2>
+    <p>AscelTable accounts are for people aged 18 and over. We do not knowingly collect children's data for accounts. A child may place a table order with a parent or guardian present; we do not track or profile guests.</p>
+  </section>
+
+  <section id="breach">
+    <h2>Data breaches</h2>
+    <p>If a breach affects your personal data, we will tell you and the Data Protection Board of India without delay, with what happened, the likely impact and what we are doing about it, as the DPDP Rules require.</p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to this notice</h2>
+    <p>We will post updates here and change the date at the top. For significant changes we will email account owners before they take effect.</p>
+  </section>
+
+  <section id="grievance">
+    <h2>Grievance officer and contact</h2>
+    <div class="sp-card">
+      <p><strong>Grievance Redressal Officer</strong><br/>{c.legal}<br/>{c.address}</p>
+      <p>Email: <a href={`mailto:${c.privacy}`}>{c.privacy}</a><br/>General questions: <a href={`mailto:${c.support}`}>{c.support}</a></p>
+      <p>Response: {c.grievanceSla}.</p>
+    </div>
+    <p>If you are not satisfied with our response, you can complain to the Data Protection Board of India.</p>
+  </section>
 </LegalPage>

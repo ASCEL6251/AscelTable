@@ -1,0 +1,12 @@
+---
+import SitePage from '../components/SitePage.astro';
+export const prerender = true;
+---
+<SitePage title="Page not found" description="This page doesn't exist." eyebrow="Error 404" heading="This table <i>isn’t set.</i>" lead="The page you were looking for has moved or never existed. Here are some places to go instead.">
+  <div slot="hero" class="nf-acts">
+    <a class="button button-lime" href="/">Back to home</a>
+    <a class="button button-outline" href="/app/?demo">Try the live demo</a>
+    <a class="button button-outline" href="/contact">Contact us</a>
+  </div>
+</SitePage>
+<style>.nf-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.nf-acts .button{min-height:46px;border-radius:11px}.nf-acts .button-outline{border-color:#c6e0ae66;color:#eef5e8}</style>

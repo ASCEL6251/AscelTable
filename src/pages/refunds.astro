@@ -1,0 +1,56 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import { company as c } from '../lib/company';
+export const prerender = true;
+const toc: [string, string][] = [['summary', 'In short'], ['cancel', 'How to cancel'], ['after', 'After you cancel'], ['refunds', 'When we refund'], ['request', 'Requesting a refund'], ['timeline', 'Processing time'], ['delivery', 'Delivery of the service'], ['contact', 'Contact']];
+---
+<LegalPage title="Refund & cancellation policy" heading="Refunds & <i>cancellation.</i>" description="How to cancel an AscelTable subscription, and when we refund payments." updated="10 December 2026" lead="AscelTable is a subscription. You can cancel whenever you like, and you keep access until the end of the period you paid for." toc={toc}>
+  <section id="summary">
+    <h2>In short</h2>
+    <div class="sp-callout">
+      <p>Cancel any time by email or phone. No cancellation fee.</p>
+      <p>Your plan runs to the end of the paid period; it does not renew.</p>
+      <p>Duplicate charges, billing errors and charges after a confirmed cancellation are refunded in full.</p>
+    </div>
+  </section>
+
+  <section id="cancel">
+    <h2>How to cancel</h2>
+    <p>Email <a href={`mailto:${c.support}?subject=Cancel%20my%20AscelTable%20plan`}>{c.support}</a> from the restaurant owner's email address with your restaurant's name, or call us on <a href={c.phoneHref}>{c.phone}</a>. We confirm every cancellation by email within one working day. To avoid the next renewal, cancel before the renewal date shown in the app.</p>
+  </section>
+
+  <section id="after">
+    <h2>After you cancel</h2>
+    <p>The plan stays active until the end of the current monthly or yearly period. After that, paid features pause, and your data is kept for 90 days so you can renew or export it. You can also ask us to delete it straight away.</p>
+  </section>
+
+  <section id="refunds">
+    <h2>When we refund</h2>
+    <ul>
+      <li><strong>Full refund:</strong> if you were charged twice, charged the wrong amount, or charged after a cancellation we confirmed.</li>
+      <li><strong>Full refund:</strong> if a serious problem on our side stopped you using AscelTable for most of a billing period and we could not fix it.</li>
+      <li><strong>No refund:</strong> for the unused part of a period after you cancel, or for a period you have already used.</li>
+    </ul>
+    <p>This does not affect any right to a refund you have under Indian consumer protection law.</p>
+  </section>
+
+  <section id="request">
+    <h2>Requesting a refund</h2>
+    <p>Email <a href={`mailto:${c.support}?subject=Refund%20request`}>{c.support}</a> within 30 days of the charge with your restaurant name, the date and amount of the payment, and what went wrong. We reply within 2 working days.</p>
+  </section>
+
+  <section id="timeline">
+    <h2>Processing time</h2>
+    <p>Approved refunds go back to the original payment method within <strong>5 to 7 working days</strong>. Your bank or card issuer may take a few more days to show it.</p>
+  </section>
+
+  <section id="delivery">
+    <h2>Delivery of the service</h2>
+    <p>AscelTable is delivered online. Nothing is shipped. Your plan is active as soon as the subscription is confirmed, and you can use it straight away at asceltable.com.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>Email <a href={`mailto:${c.support}`}>{c.support}</a> · Phone <a href={c.phoneHref}>{c.phone}</a> ({c.hours})<br/>{c.legal}, {c.address}</p>
+  </section>
+</LegalPage>

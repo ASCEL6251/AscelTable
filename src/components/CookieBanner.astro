@@ -1,0 +1,103 @@
+---
+// Cookie notice and preferences. AscelTable uses only essential storage today; the optional
+// "analytics" category stays off until the visitor allows it, and anything added later must check
+// window.atConsent (or listen for the "at-consent" event) before loading.
+import { Cookie, X, ShieldCheck, BarChart3 } from 'lucide-react';
+---
+<div class="cb" data-cb hidden role="region" aria-label="Cookie notice">
+  <div class="cb-card">
+    <span class="cb-ic"><Cookie size={20}/></span>
+    <div class="cb-text">
+      <b>Your privacy, your choice</b>
+      <p>We use essential cookies and device storage to sign you in, keep the service secure and let it work offline. No advertising or tracking. <a href="/cookies">Cookie policy</a></p>
+    </div>
+    <div class="cb-acts">
+      <button type="button" class="cb-btn cb-ghost" data-cb-prefs>Preferences</button>
+      <button type="button" class="cb-btn cb-ghost" data-cb-essential>Essential only</button>
+      <button type="button" class="cb-btn cb-main" data-cb-all>Accept all</button>
+    </div>
+  </div>
+</div>
+
+<dialog class="cbd" data-cbd aria-labelledby="cbd-title">
+  <form method="dialog" class="cbd-in">
+    <div class="cbd-head"><h2 id="cbd-title">Cookie preferences</h2><button type="submit" value="close" class="cbd-x" aria-label="Close"><X size={18}/></button></div>
+    <p class="cbd-lead">Choose which cookies AscelTable may use on this browser. You can change this at any time from the footer.</p>
+    <div class="cbd-row">
+      <span class="cbd-ri"><ShieldCheck size={18}/></span>
+      <div><b>Essential</b><p>Sign-in, security, offline sync and your settings. Needed for the service to work.</p></div>
+      <span class="cbd-on">Always on</span>
+    </div>
+    <label class="cbd-row">
+      <span class="cbd-ri"><BarChart3 size={18}/></span>
+      <div><b>Analytics</b><p>Anonymous measurements of how the site is used, to improve it. Not in use today; nothing loads unless you allow it.</p></div>
+      <input type="checkbox" class="cbd-sw" data-cbd-analytics aria-label="Allow analytics cookies"/>
+    </label>
+    <div class="cbd-foot">
+      <a href="/cookies">Read the cookie policy</a>
+      <div><button type="button" data-cbd-essential class="cb-btn cb-ghost-d">Essential only</button><button type="button" data-cbd-save class="cb-btn cb-main">Save choices</button></div>
+    </div>
+  </form>
+</dialog>
+
+<style is:global>
+  .cb{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:0 16px max(16px,env(safe-area-inset-bottom));pointer-events:none}
+  .cb-card{pointer-events:auto;max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:18px;background:#0f1f17f2;color:#eef5e8;border:1px solid #c6e0ae33;box-shadow:0 24px 60px -20px #000c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:cb-up .5s cubic-bezier(.22,1,.36,1) both}
+  @keyframes cb-up{from{opacity:0;transform:translateY(24px)}}
+  .cb-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#c6e0ae1f;color:#c6e0ae}
+  .cb-text{flex:1;min-width:0}.cb-text b{font-size:.98rem}.cb-text p{margin-top:3px;font-size:.86rem;line-height:1.5;color:#b9cdbb}.cb-text a{color:#c6e0ae;text-decoration:underline}
+  .cb-acts{display:flex;gap:8px;flex:none}
+  .cb-btn{min-height:40px;padding:0 15px;border-radius:10px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;border:1px solid transparent;transition:background .2s,border-color .2s,transform .15s}
+  .cb-btn:active{transform:scale(.97)}
+  .cb-main{background:#c6e0ae;color:#14261c}.cb-main:hover{background:#d6eac3}
+  .cb-ghost{background:transparent;color:#eef5e8;border-color:#c6e0ae44}.cb-ghost:hover{background:#c6e0ae14}
+  .cb-ghost-d{background:#fff;color:#1d2b23;border-color:#d8dfd5}.cb-ghost-d:hover{background:#f1f4ec}
+  .cbd{border:0;padding:0;border-radius:22px;max-width:520px;width:calc(100% - 28px);background:#fffefa;color:#1d2b23;box-shadow:0 40px 90px -30px #000a}
+  .cbd::backdrop{background:#0b16108c;backdrop-filter:blur(3px)}
+  .cbd[open]{animation:cb-up .35s cubic-bezier(.22,1,.36,1) both}
+  .cbd-in{padding:22px;display:grid;gap:12px}
+  .cbd-head{display:flex;justify-content:space-between;align-items:center}.cbd-head h2{font-size:1.3rem;letter-spacing:-.02em}
+  .cbd-x{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid #d8dfd5;background:#fff;cursor:pointer;color:inherit}
+  .cbd-lead{color:#526256;font-size:.92rem}
+  .cbd-row{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid #e1e6dd;border-radius:14px;background:#f7f8f3;cursor:default}
+  label.cbd-row{cursor:pointer}
+  .cbd-ri{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#e3ecd9;color:#2f5a43}
+  .cbd-row>div{flex:1}.cbd-row b{font-size:.95rem}.cbd-row p{font-size:.82rem;color:#526256;margin-top:2px;line-height:1.45}
+  .cbd-on{flex:none;font-size:.74rem;font-weight:700;color:#2f5a43;background:#dae6d0;padding:4px 9px;border-radius:99px}
+  .cbd-sw{flex:none;appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:99px;background:#cfd6cb;position:relative;cursor:pointer;transition:background .2s}
+  .cbd-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .25s cubic-bezier(.22,1,.36,1)}
+  .cbd-sw:checked{background:#254a37}.cbd-sw:checked::after{transform:translateX(18px)}
+  .cbd-sw:focus-visible{outline:2px solid #4e8a63;outline-offset:2px}
+  .cbd-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .cbd-foot a{font-size:.86rem;color:#2f6a45;text-decoration:underline}.cbd-foot>div{display:flex;gap:8px}
+  @media(max-width:760px){.cb-card{flex-wrap:wrap;gap:12px;padding:14px}.cb-text{flex-basis:calc(100% - 58px)}.cb-acts{width:100%}.cb-acts .cb-btn{flex:1;padding:0 8px}}
+  @media(prefers-reduced-motion:reduce){.cb-card,.cbd[open]{animation:none}}
+</style>
+
+<script>
+  type Consent = { v: 1; essential: true; analytics: boolean; at: number };
+  const KEY = 'at-consent';
+  const YEAR = 365 * 24 * 3600 * 1000;
+  const read = (): Consent | null => { try { const c = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return c && c.v === 1 && Date.now() - c.at < YEAR ? c : null; } catch { return null; } };
+  const banner = document.querySelector<HTMLElement>('[data-cb]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-cbd]');
+  const toggle = document.querySelector<HTMLInputElement>('[data-cbd-analytics]');
+  const apply = (c: Consent) => { (window as unknown as { atConsent: Consent }).atConsent = c; dispatchEvent(new CustomEvent('at-consent', { detail: c })); };
+  const save = (analytics: boolean) => {
+    const c: Consent = { v: 1, essential: true, analytics, at: Date.now() };
+    try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* private mode: keep for this page only */ }
+    apply(c);
+    if (banner) banner.hidden = true;
+  };
+  const open = () => { if (!dialog) return; if (toggle) toggle.checked = !!read()?.analytics; dialog.showModal(); };
+  const current = read();
+  if (current) apply(current); else if (banner) banner.hidden = false;
+  document.querySelector('[data-cb-all]')?.addEventListener('click', () => save(true));
+  document.querySelector('[data-cb-essential]')?.addEventListener('click', () => save(false));
+  document.querySelector('[data-cb-prefs]')?.addEventListener('click', open);
+  document.querySelectorAll('[data-open-cookie-preferences]').forEach((b) => b.addEventListener('click', open));
+  document.querySelector('[data-cbd-save]')?.addEventListener('click', () => { save(!!toggle?.checked); dialog?.close(); });
+  document.querySelector('[data-cbd-essential]')?.addEventListener('click', () => { save(false); dialog?.close(); });
+  // Close when clicking the backdrop.
+  dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close('close'); });
+</script>

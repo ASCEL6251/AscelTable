@@ -121,7 +121,7 @@ export default function App() {
 
   if (boot.phase === 'loading') return <Splash />;
   if (staffSwitch && session.device && !isDemo()) return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={switchDevice}
-    notice={`This device is set up for ${session.device.restaurant_name}. Signing in here switches it to the restaurant you sign in to.`}
+    notice="This device is already set up for a restaurant. Signing in here switches it to the restaurant you sign in to."
     onCancel={() => { history.replaceState(null, '', '/app'); setStaffSwitch(false); }} /><Toasts /></>;
   if (boot.phase === 'welcome' || !session.device) return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={enterDevice} /><Toasts /></>;
 

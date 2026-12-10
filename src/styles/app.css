@@ -834,3 +834,19 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 @keyframes gi-pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent)}}
 .tc-guest{margin-top:0}.flag-guest{background:var(--accent);color:#fff}
 @media(prefers-reduced-motion:reduce){.guest-inbox,.gi-card,.table-card.calling{animation:none}}
+/* Sign-in: suggest sign-up. Sign-up: DPDP notice and consent. */
+.af-new{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;padding:13px 14px;border-radius:12px;background:color-mix(in srgb,var(--green) 8%,transparent);border:1px solid color-mix(in srgb,var(--green) 22%,transparent)}
+.af-new div{display:grid;gap:2px;font-size:.84rem;color:var(--muted)}.af-new b{color:var(--ink,inherit);font-size:.92rem}
+.af-new a{flex:none;text-decoration:none;display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border-radius:9px;background:var(--green);color:#fff;font-weight:700;font-size:.85rem}
+.af-new a:hover{filter:brightness(1.08)}
+.af-notice{border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:.8rem;color:var(--muted);line-height:1.5}
+.af-notice summary{cursor:pointer;font-weight:700;font-size:.84rem;color:inherit}
+.af-notice ul{margin:8px 0 6px;padding-left:18px;display:grid;gap:4px}.af-notice a{color:var(--green);font-weight:600;text-decoration:underline}
+.af-consent{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;line-height:1.45;color:var(--muted);cursor:pointer;padding:4px 2px;border-radius:8px}
+.af-consent input{flex:none;width:18px;height:18px;margin-top:1px;accent-color:var(--green);cursor:pointer}
+.af-consent a{color:var(--green);font-weight:600;text-decoration:underline}
+.af-consent.is-missing{outline:2px solid #c0483b;outline-offset:3px}
+@media(max-width:420px){.af-new{flex-direction:column;align-items:stretch}.af-new a{justify-content:center}}
+.keep-check{display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:2px 0 4px}
+.keep-check input{flex:none;width:18px;height:18px;margin-top:2px;accent-color:var(--green)}
+.keep-check span{display:grid;gap:2px}.keep-check b{font-size:.9rem}.keep-check small{color:var(--muted);font-size:.8rem;line-height:1.4}

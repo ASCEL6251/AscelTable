@@ -1,0 +1,77 @@
+---
+import SitePage from '../components/SitePage.astro';
+import { company as c } from '../lib/company';
+import { Mail, Phone, ShieldCheck, MapPin, ArrowUpRight, PlayCircle } from 'lucide-react';
+export const prerender = true;
+const ways = [
+  { icon: Mail, label: 'Support & sales', value: c.support, href: `mailto:${c.support}`, sub: 'Questions, setup help, plans and billing. We reply within one working day.' },
+  { icon: Phone, label: 'Phone', value: c.phone, href: c.phoneHref, sub: `Support and escalation desk, ${c.hours}.` },
+  { icon: ShieldCheck, label: 'Privacy & data requests', value: c.privacy, href: `mailto:${c.privacy}`, sub: 'Access, correction, deletion or export of personal data.' },
+];
+const faqs: [string, string][] = [
+  ['How do I get started?', 'Create a workspace at asceltable.com, add your menu and tables, and pair your phones and tablets. Most restaurants are ready in an afternoon. You can also try the live demo first.'],
+  ['Do I need special hardware?', 'No. AscelTable runs in the browser on the phones, tablets and laptops you already have, and keeps working offline.'],
+  ['How do I cancel my plan?', 'Email us from the owner’s address and we will confirm within one working day. Your plan stays active until the end of the period you paid for. See the refund and cancellation policy.'],
+  ['Can you help move my menu over?', 'Yes. Send us your current menu as a PDF, photo or spreadsheet and we will help you set it up.'],
+  ['I found a security issue.', 'Thank you. Please follow the responsible disclosure steps on our security page.'],
+];
+---
+<SitePage title="Contact us" description="Contact the AscelTable team for support, sales, billing, privacy or security." eyebrow="Contact" heading="Talk to a person, <i>not a ticket queue.</i>" lead="Whether you are setting up your first table or running a busy service, we are here to help.">
+  <div class="ct-wrap">
+    <section class="site-width ct-ways">
+      {ways.map(({ icon: Icon, label, value, href, sub }) => <a class="ct-way" href={href}><span class="ct-ic"><Icon size={20}/></span><small>{label}</small><b>{value}</b><p>{sub}</p><span class="ct-arrow"><ArrowUpRight size={18}/></span></a>)}
+    </section>
+
+    <section class="site-width ct-split">
+      <div class="ct-panel">
+        <p class="ct-k">Offices</p>
+        <div class="ct-office"><MapPin size={18}/><div><b>Headquarters & registered office</b><p>{c.address}</p></div></div>
+        <div class="ct-office"><MapPin size={18}/><div><b>Engineering studio</b><p>{c.studio}</p></div></div>
+        <p class="ct-hours">Hours: {c.hours}</p>
+      </div>
+      <div class="ct-panel ct-dark">
+        <p class="ct-k">Grievance officer</p>
+        <b>Grievance Redressal Officer, {c.legal}</b>
+        <p>{c.address}</p>
+        <p><a href={`mailto:${c.privacy}`}>{c.privacy}</a></p>
+        <p class="ct-sla">{c.grievanceSla}.</p>
+        <p class="ct-note">Published under the Information Technology Act, 2000 and the Digital Personal Data Protection Act, 2023.</p>
+      </div>
+    </section>
+
+    <section class="site-width ct-faq">
+      <div><p class="ct-k">Common questions</p><h2>Quick answers</h2><a class="ct-demo" href="/app/?demo"><PlayCircle size={18}/> Try the live demo</a></div>
+      <div class="ct-list">
+        {faqs.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </section>
+  </div>
+</SitePage>
+
+<style>
+  .ct-wrap{background:#f7f5ec;color:#1d2b23;padding:64px 0 96px;display:grid;gap:56px}
+  .ct-k{font:600 .74rem "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#4e8a63;margin-bottom:14px}
+  .ct-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .ct-way{position:relative;display:grid;gap:6px;align-content:start;background:#fffefa;border:1px solid #d8dfd5;border-radius:18px;padding:22px;transition:transform .4s var(--ease-out),box-shadow .4s,border-color .3s}
+  .ct-way:hover{transform:translateY(-4px);border-color:#a9c49c;box-shadow:0 18px 36px -22px #1d2b2366}
+  .ct-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e3ecd9;color:#2f5a43;margin-bottom:6px}
+  .ct-way small{font-size:.8rem;font-weight:700;color:#526256}.ct-way b{font-size:1.12rem;overflow-wrap:anywhere}.ct-way p{color:#526256;font-size:.92rem;line-height:1.5}
+  .ct-arrow{position:absolute;top:22px;right:22px;color:#7a9a80;transition:transform .3s var(--ease-out)}.ct-way:hover .ct-arrow{transform:translate(3px,-3px);color:#2f5a43}
+  .ct-split{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+  .ct-panel{background:#fffefa;border:1px solid #d8dfd5;border-radius:18px;padding:26px;display:grid;gap:8px;align-content:start}
+  .ct-office{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #e4e9e1}.ct-office svg{color:#4e8a63;margin-top:3px;flex:none}.ct-office p{color:#526256;margin-top:2px}
+  .ct-hours{color:#526256;font-size:.9rem;margin-top:6px}
+  .ct-dark{background:#0d1c14;border-color:#0d1c14;color:#eef5e8}.ct-dark .ct-k{color:#c6e0ae}.ct-dark p{color:#b9cdbb}.ct-dark a{color:#c6e0ae;text-decoration:underline}
+  .ct-sla{color:#eef5e8!important;font-weight:600}.ct-note{font-size:.8rem;margin-top:6px}
+  .ct-faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:40px;align-items:start}
+  .ct-faq h2{font-size:clamp(1.9rem,4vw,3rem);letter-spacing:-.045em;line-height:1.05}
+  .ct-demo{display:inline-flex;align-items:center;gap:7px;margin-top:18px;font-weight:700;color:#2f6a45}
+  .ct-list details{border-bottom:1px solid #d3dccf;padding:16px 0}
+  .ct-list summary{cursor:pointer;font-weight:700;font-size:1.04rem;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  .ct-list summary::-webkit-details-marker{display:none}
+  .ct-list summary::after{content:"+";font-weight:400;font-size:1.4rem;line-height:1;color:#4e8a63;transition:transform .3s}
+  .ct-list details[open] summary::after{transform:rotate(45deg)}
+  .ct-list p{margin-top:10px;color:#526256;line-height:1.6}
+  @media(max-width:900px){.ct-ways{grid-template-columns:1fr}.ct-split,.ct-faq{grid-template-columns:1fr;gap:20px}}
+  @media(max-width:600px){.ct-wrap{padding:44px 0 64px;gap:40px}}
+</style>

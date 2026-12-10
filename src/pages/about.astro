@@ -1,0 +1,82 @@
+---
+import SitePage from '../components/SitePage.astro';
+import { company as c } from '../lib/company';
+import { QrCode, ChefHat, ReceiptIndianRupee, WifiOff, ShieldCheck, Smartphone, ArrowUpRight } from 'lucide-react';
+export const prerender = true;
+const pillars = [
+  { icon: QrCode, title: 'Guests order from the table', body: 'A photo menu on the guest’s own phone. Waiters confirm every order before it reaches the kitchen.' },
+  { icon: ChefHat, title: 'A kitchen that keeps pace', body: 'Tickets land on the kitchen display the moment they are sent, with notes, timers and one-tap ready.' },
+  { icon: ReceiptIndianRupee, title: 'Bills that add up', body: 'GST, service charge, discounts and split payments by UPI, cash or card, worked out for you.' },
+  { icon: WifiOff, title: 'Works offline', body: 'Service never stops for a weak connection. Every device keeps working and syncs when it is back.' },
+  { icon: Smartphone, title: 'The devices you own', body: 'Phones, tablets and laptops you already have. Nothing to install, no special hardware.' },
+  { icon: ShieldCheck, title: 'Private by design', body: 'Each restaurant’s data is kept separate. No ads, no selling data, no tracking cookies.' },
+];
+const values: [string, string][] = [
+  ['Built for the rush', 'Every screen is designed to be read across a busy kitchen and tapped with one hand on a crowded floor.'],
+  ['Honest pricing', 'One plan with everything in it: ₹699 a month or ₹8,000 a year per restaurant. No per-device or per-order fees.'],
+  ['Made in India', 'Rupees, GST and UPI are built in, not bolted on. Designed and supported from West Bengal and Bengaluru.'],
+];
+---
+<SitePage title="About us" description="AscelTable is the restaurant operating system from Ascelstack, made for the floor, the kitchen and the front desk." eyebrow="About AscelTable" heading="Built for the people <i>who run the room.</i>" lead="AscelTable connects the guest’s phone, the waiter, the kitchen and the front desk on one live system, so a restaurant can spend its attention on the food and the guests, not on paper tickets and re-typing.">
+  <div class="ab-wrap">
+    <section class="site-width ab-story">
+      <div>
+        <p class="ab-k">Why we built it</p>
+        <h2>Service is a team sport. <i>The software should be too.</i></h2>
+      </div>
+      <div class="ab-text">
+        <p>In most restaurants, an order still travels by shouting, by paper and by memory. A waiter writes it down, walks it to the kitchen, the cashier types it again, and the owner finds out how the night went the next morning.</p>
+        <p>We built AscelTable so every part of the restaurant sees the same thing at the same time. A guest can order from the table, the waiter confirms it, the kitchen cooks it, and the bill is ready the moment the table asks. The owner can watch the day unfold from anywhere.</p>
+        <p>AscelTable is made by <a href={c.site} target="_blank" rel="noopener">Ascelstack</a>, a team that builds software, automation and digital products for growing businesses.</p>
+      </div>
+    </section>
+
+    <section class="site-width">
+      <p class="ab-k">What it does</p>
+      <div class="ab-grid">
+        {pillars.map(({ icon: Icon, title, body }) => <article class="ab-card"><span><Icon size={20}/></span><h3>{title}</h3><p>{body}</p></article>)}
+      </div>
+    </section>
+
+    <section class="site-width ab-values">
+      <p class="ab-k">What we care about</p>
+      <div class="ab-vgrid">{values.map(([t, b], i) => <article><small>0{i + 1}</small><h3>{t}</h3><p>{b}</p></article>)}</div>
+    </section>
+
+    <section class="site-width ab-company">
+      <div class="ab-ccard">
+        <div><p class="ab-k">The company</p><h2>{c.legal}</h2><p>{c.address}</p><p>Engineering studio: {c.studio}</p></div>
+        <div class="ab-links">
+          <a class="sp-btn" href="/sign-up">Set up your restaurant <ArrowUpRight size={16}/></a>
+          <a class="ab-ghost" href="/contact">Contact us</a>
+          <a class="ab-ghost" href={c.site} target="_blank" rel="noopener">Visit Ascelstack <ArrowUpRight size={15}/></a>
+        </div>
+      </div>
+    </section>
+  </div>
+</SitePage>
+
+<style>
+  .ab-wrap{background:#f7f5ec;color:#1d2b23;padding:72px 0 96px;display:grid;gap:80px}
+  .ab-k{font:600 .74rem "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#4e8a63;margin-bottom:14px}
+  .ab-story{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:start}
+  .ab-story h2,.ab-company h2{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.02;letter-spacing:-.045em}
+  .ab-story h2 i{font-family:var(--serif);font-weight:400;color:#4e8a63;letter-spacing:-.02em}
+  .ab-text p{font-size:1.06rem;line-height:1.7;color:#344238;margin-bottom:14px}.ab-text a{color:#2f6a45;text-decoration:underline}
+  .ab-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .ab-card{background:#fffefa;border:1px solid #d8dfd5;border-radius:18px;padding:22px;transition:transform .4s var(--ease-out),box-shadow .4s,border-color .3s}
+  .ab-card:hover{transform:translateY(-4px);border-color:#a9c49c;box-shadow:0 18px 36px -22px #1d2b2366}
+  .ab-card span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e3ecd9;color:#2f5a43;margin-bottom:14px}
+  .ab-card h3{font-size:1.08rem;margin-bottom:6px}.ab-card p{color:#526256;line-height:1.55;font-size:.94rem}
+  .ab-vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .ab-vgrid article{border-top:1px solid #aebea8;padding-top:18px}
+  .ab-vgrid small{font:600 .8rem "JetBrains Mono",ui-monospace,monospace;color:#4e8a63}
+  .ab-vgrid h3{font-size:1.3rem;margin:8px 0 6px;letter-spacing:-.02em}.ab-vgrid p{color:#526256;line-height:1.6}
+  .ab-ccard{display:flex;justify-content:space-between;align-items:end;gap:28px;flex-wrap:wrap;padding:36px;border-radius:24px;background:#0d1c14;color:#eef5e8;background-image:radial-gradient(600px 300px at 100% 0,#2f5a4399,transparent 70%)}
+  .ab-ccard .ab-k{color:#c6e0ae}.ab-ccard p{color:#b9cdbb;margin-top:8px;max-width:52ch}
+  .ab-links{display:flex;flex-wrap:wrap;gap:10px}
+  .ab-ccard .sp-btn{background:#c6e0ae;color:#14261c!important}.ab-ccard .sp-btn:hover{background:#d6eac3}
+  .ab-ghost{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:11px;border:1px solid #c6e0ae55;color:#eef5e8;font-weight:700;transition:background .2s}.ab-ghost:hover{background:#c6e0ae1a}
+  @media(max-width:900px){.ab-story{grid-template-columns:1fr;gap:20px}.ab-grid{grid-template-columns:1fr 1fr}.ab-vgrid{grid-template-columns:1fr}}
+  @media(max-width:600px){.ab-wrap{padding:48px 0 64px;gap:56px}.ab-grid{grid-template-columns:1fr}.ab-ccard{padding:24px}}
+</style>

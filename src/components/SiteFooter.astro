@@ -2,11 +2,12 @@
 // Footer in the Ascelstack house style: brand column, mono-headed link columns, a giant outlined
 // wordmark with a light band that keeps sweeping across it, and a mono bottom bar.
 import { ArrowUpRight } from 'lucide-react';
+import CookieBanner from './CookieBanner.astro';
 const year = new Date().getFullYear();
 const cols: [string, [string, string][]][] = [
-  ['Product', [['#experience', 'The experience'], ['#watch', 'Watch it work'], ['#floor-plan', 'Floor plan'], ['#menu-photos', 'Guest menu'], ['#service', 'Service workflow'], ['/app/?demo', 'Live demo']]],
-  ['Account', [['/sign-up', 'Create a workspace'], ['/sign-in', 'Sign in'], ['/app/?demo', 'Try the demo']]],
-  ['Company', [['https://ascelstack.com', 'Ascelstack'], ['https://ascelstack.com/projects', 'Our projects'], ['https://ascelstack.com/contact', 'Contact us'], ['/privacy', 'Privacy policy'], ['/terms', 'Terms & conditions']]],
+  ['Product', [['/#experience', 'The experience'], ['/#watch', 'Watch it work'], ['/#floor-plan', 'Floor plan'], ['/#menu-photos', 'Guest menu'], ['/#service', 'Service workflow'], ['/app/?demo', 'Live demo']]],
+  ['Company', [['/about', 'About us'], ['/contact', 'Contact us'], ['/security', 'Security'], ['/sign-up', 'Create a workspace'], ['/sign-in', 'Sign in'], ['https://ascelstack.com', 'Ascelstack']]],
+  ['Legal', [['/privacy', 'Privacy policy'], ['/terms', 'Terms of service'], ['/refunds', 'Refunds & cancellation'], ['/cookies', 'Cookie policy'], ['/menu/credits', 'Photo credits']]],
 ];
 const features = ['Order at the table', 'Kitchen display', 'Waiter app', 'Bills & UPI', 'Floor plan in 3D', 'Live reports', 'Works offline', 'Guest requests'];
 const loop = [...features, ...features];
@@ -37,7 +38,7 @@ const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel
         <a class="sf-mail" href="mailto:support@ascelstack.com">support@ascelstack.com</a>
       </div>
       <div class="sf-cols">
-        {cols.map(([title, items]) => <nav aria-label={title}><p class="sf-h">{title}</p><ul>{items.map(([href, label]) => <li><a href={href} {...ext(href)}>{label}</a></li>)}</ul></nav>)}
+        {cols.map(([title, items]) => <nav aria-label={title}><p class="sf-h">{title}</p><ul>{items.map(([href, label]) => <li><a href={href} {...ext(href)}>{label}</a></li>)}{title === 'Legal' && <li><button type="button" class="sf-linkbtn" data-open-cookie-preferences>Cookie preferences</button></li>}</ul></nav>)}
       </div>
     </div>
 
@@ -46,8 +47,8 @@ const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel
     </p>
 
     <div class="sf-bottom">
-      <a class="sf-powered" href="https://ascelstack.com" target="_blank" rel="noopener"><img src="/brand/ascelstack-light.svg" width="20" height="20" alt=""/> © {year} Ascelstack Technologies</a>
-      <div class="sf-legal"><a href="/privacy">Privacy</a><span>·</span><a href="/terms">Terms</a><span>·</span><a href="/menu/credits">Photo credits</a><span>·</span><a href="https://ascelstack.com/contact" target="_blank" rel="noopener">Contact</a></div>
+      <a class="sf-powered" href="https://ascelstack.com" target="_blank" rel="noopener"><img src="/brand/ascelstack-light.svg" width="20" height="20" alt=""/> © {year} Ascelstack</a>
+      <div class="sf-legal"><a href="/privacy">Privacy</a><span>·</span><a href="/terms">Terms</a><span>·</span><a href="/cookies">Cookies</a><span>·</span><button type="button" class="sf-linkbtn" data-open-cookie-preferences>Cookie preferences</button><span>·</span><a href="/contact">Contact</a></div>
       <span>Order · Cook · Serve</span>
     </div>
 
@@ -58,6 +59,7 @@ const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel
     </details>
   </div>
 </footer>
+<CookieBanner/>
 
 <style>
   .grand-footer{--sf-line:#c6e0ae24;--sf-muted:#a9bfa9;--sf-tint:#c6e0ae;--sf-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -82,7 +84,9 @@ const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel
   .sf-h{font:600 .74rem var(--sf-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--sf-tint);margin-bottom:1.2rem}
   .sf-cols ul{list-style:none;margin:0;padding:0}
   .sf-cols li{margin-bottom:.55rem}
-  .sf-cols a{color:var(--sf-muted);transition:color .2s}
+  .sf-cols a,.sf-linkbtn{color:var(--sf-muted);transition:color .2s}
+  .sf-linkbtn{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}
+  .sf-linkbtn:hover{color:#fff}
   .sf-cols a:hover{color:#fff}
 
   /* Giant outlined wordmark: letters rise in once, then a light band keeps sweeping across them. */

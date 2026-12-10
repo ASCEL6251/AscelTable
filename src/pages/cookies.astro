@@ -1,0 +1,69 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import { company as c } from '../lib/company';
+export const prerender = true;
+const toc: [string, string][] = [['summary', 'In short'], ['what', 'What these are'], ['essential', 'Essential cookies'], ['storage', 'Device storage'], ['optional', 'Optional cookies'], ['choices', 'Your choices'], ['contact', 'Contact']];
+---
+<LegalPage title="Cookie policy" heading="Cookies & <i>device storage.</i>" description="The cookies and browser storage AscelTable uses, why, and how to control them." updated="10 December 2026" lead="AscelTable uses only what it needs to sign you in, keep you secure and work offline. We do not use advertising or cross-site tracking cookies." toc={toc}>
+  <section id="summary">
+    <h2>In short</h2>
+    <div class="sp-callout">
+      <p>Essential cookies and storage only. They are needed for the service to work, so they cannot be switched off.</p>
+      <p>No advertising cookies, no social media pixels, no selling of data.</p>
+      <p>If we ever add analytics, they will stay off until you allow them.</p>
+    </div>
+    <p><button type="button" class="sp-btn" data-open-cookie-preferences>Open cookie preferences</button></p>
+  </section>
+
+  <section id="what">
+    <h2>What these are</h2>
+    <p><strong>Cookies</strong> are small text files a website stores in your browser. <strong>Device storage</strong> (local storage, session storage and IndexedDB) keeps data in your browser so a web app can remember settings and work without a connection.</p>
+  </section>
+
+  <section id="essential">
+    <h2>Essential cookies</h2>
+    <table class="sp-table">
+      <thead><tr><th>Name</th><th>Set by</th><th>Purpose</th><th>Expires</th></tr></thead>
+      <tbody>
+        <tr><td><code>__session</code>, <code>__client_uat</code></td><td>AscelTable, via Clerk</td><td>Keeps you signed in and proves each request comes from you.</td><td>Session / up to 1 year</td></tr>
+        <tr><td><code>__client</code></td><td>clerk.asceltable.com</td><td>Remembers your sign-in on this browser.</td><td>Up to 1 year</td></tr>
+        <tr><td><code>__cf_bm</code>, <code>cf_clearance</code></td><td>Cloudflare</td><td>Tells people from bots and protects sign-in from abuse.</td><td>30 minutes / up to 1 year</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="storage">
+    <h2>Device storage</h2>
+    <table class="sp-table">
+      <thead><tr><th>Name</th><th>Where</th><th>Purpose</th><th>Kept</th></tr></thead>
+      <tbody>
+        <tr><td><code>asceltable-…</code> database</td><td>IndexedDB</td><td>An offline copy of your restaurant's data (menu, tables, open orders) so the app keeps working without internet.</td><td>Until you sign out or unpair the device</td></tr>
+        <tr><td><code>asceltable.device</code></td><td>Local storage</td><td>Identifies a paired restaurant device, such as the kitchen tablet.</td><td>Until the device is unpaired</td></tr>
+        <tr><td><code>asceltable.staff</code>, <code>asceltable.staffProfile</code>, <code>asceltable.keepStaff</code>, <code>asceltable.staffTokens</code></td><td>Session / local storage</td><td>Remembers which staff member is signed in with their PIN on this device.</td><td>Until they lock the screen or sign out</td></tr>
+        <tr><td><code>asceltable.guest.…</code></td><td>Local storage</td><td>Lets a guest follow the orders and requests they sent from a table.</td><td>12 hours</td></tr>
+        <tr><td><code>at-theme</code>, <code>asceltable.floorMode</code>, <code>asceltable.kds.sound</code>, <code>asceltable.installHint</code></td><td>Local storage</td><td>Display preferences: light or dark theme, floor view, kitchen sound, install prompt.</td><td>Until cleared</td></tr>
+        <tr><td><code>at-consent</code></td><td>Local storage</td><td>Remembers your cookie choices so we don't ask again.</td><td>12 months</td></tr>
+      </tbody>
+    </table>
+    <p>The guest menu page loads its fonts from Google Fonts, which receives your IP address to deliver them. Google does not set cookies for this.</p>
+  </section>
+
+  <section id="optional">
+    <h2>Optional cookies</h2>
+    <p>We do not currently use analytics or marketing cookies. If we add privacy-friendly analytics to measure how the site is used, they will load only after you choose <strong>Accept all</strong> or turn on <strong>Analytics</strong> in your cookie preferences, and we will list them here first.</p>
+  </section>
+
+  <section id="choices">
+    <h2>Your choices</h2>
+    <ul>
+      <li>Use <button type="button" class="sp-link-btn" data-open-cookie-preferences>cookie preferences</button> to review or change your choice at any time. It is also linked in the footer of every page.</li>
+      <li>You can delete cookies and site data in your browser settings. If you clear AscelTable's storage, you will be signed out and a paired device will need pairing again; any changes not yet synced on that device may be lost.</li>
+    </ul>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>Questions about cookies or privacy: <a href={`mailto:${c.privacy}`}>{c.privacy}</a>. See also our <a href="/privacy">privacy policy</a>.</p>
+  </section>
+</LegalPage>
+<style is:global>.sp-link-btn{background:none;border:0;padding:0;font:inherit;color:#2f6a45;text-decoration:underline;text-underline-offset:2px;cursor:pointer}</style>

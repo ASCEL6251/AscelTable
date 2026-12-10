@@ -19,7 +19,7 @@ const { mode } = Astro.props;
           <li>Staff only see the screens for their role</li>
         </ul>
       </div>
-      <p class="auth-art-foot">© AscelTable</p>
+      <p class="auth-art-foot">© AscelTable by Ascelstack</p>
     </aside>
     <section class="auth-box">
       <a href="/" class="brand-row auth-brand"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
@@ -28,7 +28,7 @@ const { mode } = Astro.props;
         <a href="/app?staff">Restaurant &amp; staff</a>
       </nav>}
       <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading…</p></div>
-      <p class="auth-legal">By continuing you agree to our <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy policy</a>.</p>
+      <p class="auth-legal">{mode === 'in' ? <>By signing in you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</> : <>Your data is handled under India's DPDP Act, 2023. Questions: <a href="mailto:privacy@ascelstack.com">privacy@ascelstack.com</a></>}<br/><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/cookies">Cookies</a> · <a href="/contact">Help</a></p>
     </section>
   </main>
   <script>

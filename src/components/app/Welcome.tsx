@@ -104,7 +104,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
           </form></div>
           : <button className="link small" onClick={() => setShowShared(true)}>Use a restaurant or staff password instead</button>}
         <div className="welcome-foot">
-          {onCancel && <button className="link small" onClick={onCancel}>Back to this device’s restaurant</button>}
+          {onCancel && <button className="link small" onClick={onCancel}>Cancel and go back</button>}
           <button className="link small" onClick={() => clerk?.signOut({ redirectUrl: '/app' })}>Sign out of {me.user.email}</button>
         </div>
       </section> : <section className="welcome-section">
@@ -136,7 +136,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
             </form>
           </div>
         </>}
-        {onCancel && <button className="link small" onClick={onCancel}>Back to this device’s restaurant</button>}
+        {onCancel && <button className="link small" onClick={onCancel}>Cancel and go back</button>}
         {!clerk && !navigator.onLine && <p className="fine">You are offline. Signing in needs a connection; a signed-in device keeps working offline.</p>}
       </section>}
     </main>

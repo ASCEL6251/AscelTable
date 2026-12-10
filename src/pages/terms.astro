@@ -1,46 +1,120 @@
 ---
 import LegalPage from '../components/LegalPage.astro';
+import { company as c } from '../lib/company';
 export const prerender = true;
-const contact = 'ascelstack.servise@gmail.com';
+const toc: [string, string][] = [
+  ['agreement', 'The agreement'], ['service', 'The service'], ['accounts', 'Accounts & staff'], ['plans', 'Plans & payment'],
+  ['cancel', 'Cancelling'], ['data', 'Your data'], ['guests', 'Guest ordering'], ['use', 'Acceptable use'], ['ip', 'Our property'],
+  ['availability', 'Availability & support'], ['third', 'Third-party services'], ['warranty', 'Disclaimers'], ['liability', 'Liability'],
+  ['indemnity', 'Indemnity'], ['ending', 'Suspension & ending'], ['changes', 'Changes'], ['law', 'Law & disputes'], ['contact', 'Contact'],
+];
 ---
-<LegalPage title="Terms of service" description="The terms for using AscelTable." updated="10 December 2026">
-  <p>These terms apply to your use of AscelTable (asceltable.com), a service run by ASCELSTACK. By creating an account or using the service you agree to them.</p>
+<LegalPage title="Terms of service" heading="Terms of <i>service.</i>" description="The terms for using AscelTable." updated="10 December 2026" lead="These terms govern your use of AscelTable. Please read them with our privacy policy and refund and cancellation policy." toc={toc}>
+  <section id="agreement">
+    <h2>The agreement</h2>
+    <p>These terms are an agreement between you and <strong>{c.legal}</strong>, {c.address} ("we", "us"). They apply to asceltable.com, the AscelTable apps and the table QR pages (together, "AscelTable"). By creating an account, starting a subscription or using AscelTable, you agree to them. If you accept on behalf of a restaurant or business, you confirm you are authorised to bind it, and "you" means that business.</p>
+  </section>
 
-  <h2>Your account</h2>
-  <ul>
-    <li>You must give accurate details and keep your sign-in secure.</li>
-    <li>You are responsible for the staff you invite to your restaurant workspace and what they do in it.</li>
-    <li>You must be at least 18, or the age of majority where you live, to create an account.</li>
-  </ul>
+  <section id="service">
+    <h2>The service</h2>
+    <p>AscelTable is software for running a restaurant: floor plans and tables, orders, kitchen tickets, bills and payments recorded at the counter, staff roles, reports, and guest ordering through table QR codes. Features may change as we improve the service. We will not remove a core feature of a paid plan during a period you have paid for without telling you in advance.</p>
+    <p>AscelTable helps you record and calculate bills. You remain responsible for your prices, taxes (including GST), receipts and the legal requirements of your business.</p>
+  </section>
 
-  <h2>Plans and payment</h2>
-  <ul>
-    <li>AscelTable Pro costs ₹699 per month or ₹8,000 per year, plus applicable taxes. Prices shown at checkout apply.</li>
-    <li>Subscriptions renew for the same period unless you cancel before renewal. Cancelling stops future charges; the current period stays active until it ends.</li>
-    <li>Fees already paid are not refunded, except where the law requires it.</li>
-  </ul>
+  <section id="accounts">
+    <h2>Accounts and staff</h2>
+    <ul>
+      <li>You must be at least 18, give accurate details and keep your sign-in, staff PINs and paired devices secure.</li>
+      <li>You are responsible for the staff and devices you add to your workspace and for what they do in it. Remove access when someone leaves.</li>
+      <li>Tell us straight away at <a href={`mailto:${c.support}`}>{c.support}</a> if you think your account has been used without permission.</li>
+    </ul>
+  </section>
 
-  <h2>Your data</h2>
-  <p>You own the data you put into AscelTable. You give us permission to store and process it only to provide the service, as described in our <a href="/privacy">privacy policy</a>. If you record customer details, you are responsible for having a lawful reason to do so.</p>
+  <section id="plans">
+    <h2>Plans and payment</h2>
+    <ul>
+      <li>AscelTable Pro costs <strong>₹699 per month</strong> or <strong>₹8,000 per year</strong> per restaurant, plus applicable taxes. The price shown when you subscribe applies.</li>
+      <li>Subscriptions renew automatically for the same period unless cancelled before the renewal date.</li>
+      <li>We may change prices for future periods. We will tell account owners at least 30 days before a change applies to them.</li>
+      <li>If a payment fails, we may pause paid features after telling you. Your data is kept and becomes available again once the plan is renewed.</li>
+      <li>Refunds are covered by our <a href="/refunds">refund and cancellation policy</a>.</li>
+    </ul>
+  </section>
 
-  <h2>Acceptable use</h2>
-  <p>Do not use AscelTable to break the law, to send spam, to try to access other restaurants' data, or to disrupt or reverse-engineer the service. We may suspend accounts that do.</p>
+  <section id="cancel">
+    <h2>Cancelling</h2>
+    <p>You can cancel at any time. Cancelling stops future renewals; your plan stays active until the end of the period you have paid for. See the <a href="/refunds">refund and cancellation policy</a> for details.</p>
+  </section>
 
-  <h2>Availability</h2>
-  <p>We work to keep AscelTable available and your data safe, and the app keeps working offline during short outages. The service is provided "as is"; we do not promise it will be uninterrupted or error-free.</p>
+  <section id="data">
+    <h2>Your data</h2>
+    <p>You own the data you put into AscelTable. You allow us to host, copy, process and display it only to provide, secure and support the service, as described in our <a href="/privacy">privacy policy</a>. If your staff record customers' personal data, you are responsible for having a lawful reason to do so and for answering those customers' requests. You can ask us for an export of your data at any time, including before your account is deleted.</p>
+  </section>
 
-  <h2>Liability</h2>
-  <p>To the extent the law allows, ASCELSTACK is not liable for indirect or consequential losses, such as lost profits or revenue. Our total liability is limited to the fees you paid in the 12 months before the claim.</p>
+  <section id="guests">
+    <h2>Guest ordering</h2>
+    <p>When guest ordering is on, guests can see your menu and send orders, waiter calls and bill requests from a table QR code. Orders are only sent to the kitchen after your staff confirm them. You are responsible for your menu, prices, availability and serving the orders you confirm. You can turn guest ordering off in Settings at any time.</p>
+  </section>
 
-  <h2>Ending the service</h2>
-  <p>You can stop using AscelTable and ask us to delete your account at any time. We may end or suspend access if you break these terms. You can export or request a copy of your data before your account is deleted.</p>
+  <section id="use">
+    <h2>Acceptable use</h2>
+    <p>Do not use AscelTable to:</p>
+    <ul>
+      <li>break any law, or record data you have no right to collect;</li>
+      <li>access, or try to access, another restaurant's data or our systems without permission;</li>
+      <li>test, scan or probe the service's security, except under our <a href="/security#disclosure">responsible disclosure</a> guidelines;</li>
+      <li>overload, disrupt, copy, resell or reverse-engineer the service;</li>
+      <li>upload malware or content that infringes someone else's rights.</li>
+    </ul>
+  </section>
 
-  <h2>Changes</h2>
-  <p>We may update these terms. We will post changes here and, for significant changes, notify account owners by email.</p>
+  <section id="ip">
+    <h2>Our property</h2>
+    <p>AscelTable, its software, design and brand belong to Ascelstack. We give you a limited, non-exclusive, non-transferable right to use it while your account is in good standing. Feedback you send us may be used to improve the service without obligation to you.</p>
+  </section>
 
-  <h2>Governing law</h2>
-  <p>These terms are governed by the laws of India.</p>
+  <section id="availability">
+    <h2>Availability and support</h2>
+    <p>We work to keep AscelTable available and your data safe. The app keeps working offline during short connection problems and syncs once back online. Planned maintenance is done at quiet hours where possible. Support is available by email at <a href={`mailto:${c.support}`}>{c.support}</a> and by phone on {c.phone}, {c.hours}.</p>
+  </section>
 
-  <h2>Contact</h2>
-  <p><a href={`mailto:${contact}`}>{contact}</a></p>
+  <section id="third">
+    <h2>Third-party services</h2>
+    <p>AscelTable relies on providers such as Clerk, Cloudflare and InsForge, and you may choose to connect others, such as Google sign-in or a payment provider. Their own terms apply to your use of them.</p>
+  </section>
+
+  <section id="warranty">
+    <h2>Disclaimers</h2>
+    <p>Apart from what these terms say, AscelTable is provided "as is" and "as available". To the extent the law allows, we do not promise it will be uninterrupted, error-free or fit for every purpose. Keep your own records of anything you are legally required to keep.</p>
+  </section>
+
+  <section id="liability">
+    <h2>Liability</h2>
+    <p>To the extent the law allows, we are not liable for indirect or consequential losses, such as lost profits, revenue, goodwill or data you could have backed up. Our total liability for any claims about AscelTable is limited to the fees you paid us in the 12 months before the claim. Nothing in these terms limits liability that cannot be limited by law.</p>
+  </section>
+
+  <section id="indemnity">
+    <h2>Indemnity</h2>
+    <p>You agree to cover our reasonable costs from claims by third parties that arise from your breach of these terms or your unlawful use of personal data in AscelTable.</p>
+  </section>
+
+  <section id="ending">
+    <h2>Suspension and ending</h2>
+    <p>You can stop using AscelTable and ask us to delete your account at any time. We may suspend or end access if you seriously or repeatedly break these terms, fail to pay, or if the law requires it. Except in urgent cases, we will warn you first and give you a chance to export your data.</p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to these terms</h2>
+    <p>We may update these terms. We will post changes here and update the date. For significant changes we will email account owners at least 15 days before they take effect. Continuing to use AscelTable after that means you accept the new terms.</p>
+  </section>
+
+  <section id="law">
+    <h2>Governing law and disputes</h2>
+    <p>These terms are governed by the laws of India. Please contact us first so we can try to resolve any problem informally within 30 days. If we cannot, the courts in Kolkata, West Bengal, have exclusive jurisdiction, subject to any rights you have under consumer protection law.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>{c.legal}, {c.address}<br/>Email <a href={`mailto:${c.support}`}>{c.support}</a> · Phone <a href={c.phoneHref}>{c.phone}</a></p>
+  </section>
 </LegalPage>

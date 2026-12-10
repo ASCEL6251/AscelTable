@@ -1,0 +1,75 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+import { company as c } from '../lib/company';
+export const prerender = true;
+const toc: [string, string][] = [['overview', 'Overview'], ['isolation', 'Your data stays yours'], ['access', 'Sign-in & access'], ['transport', 'In transit & at rest'], ['devices', 'Devices & offline'], ['guests', 'Guest ordering'], ['infra', 'Infrastructure'], ['people', 'Our team'], ['incidents', 'Incidents'], ['disclosure', 'Report a vulnerability']];
+---
+<LegalPage title="Security" heading="Security & <i>trust.</i>" description="How AscelTable protects restaurant and guest data, and how to report a security issue." updated="10 December 2026" lead="A restaurant runs on its orders and its bills. Here is how we keep them private, correct and available." toc={toc}>
+  <section id="overview">
+    <h2>Overview</h2>
+    <p>AscelTable is built so that each restaurant's data is separate, every change is checked on the server, and the service keeps working even when the internet does not.</p>
+  </section>
+
+  <section id="isolation">
+    <h2>Your data stays yours</h2>
+    <ul>
+      <li>Every record belongs to one restaurant. The server checks membership and role on every request, so one restaurant can never read or change another's data.</li>
+      <li>Roles decide what each person can do: owners, managers, waiters, kitchen and cashiers each see and change only what their job needs.</li>
+      <li>Prices on guest orders are worked out on the server from your live menu, so a guest cannot change what they pay.</li>
+      <li>Important actions, such as voids, discounts, bills and guest order confirmations, are written to an activity log.</li>
+    </ul>
+  </section>
+
+  <section id="access">
+    <h2>Sign-in and access</h2>
+    <ul>
+      <li>Owner and manager accounts sign in through Clerk, with email verification and optional Google sign-in.</li>
+      <li>Staff use personal 4-digit PINs on shared devices. PINs are stored only as keyed hashes, never in plain text, and repeated wrong attempts are blocked for a while.</li>
+      <li>Sign-in, sign-up and public endpoints are rate-limited and protected against bots.</li>
+    </ul>
+  </section>
+
+  <section id="transport">
+    <h2>In transit and at rest</h2>
+    <p>All traffic uses HTTPS with modern TLS, and the site sends strict security headers, including a Content Security Policy. Data is held by our database provider in access-controlled storage that only our server can reach. Secrets and keys are kept server-side and never shipped to browsers.</p>
+  </section>
+
+  <section id="devices">
+    <h2>Devices and offline mode</h2>
+    <ul>
+      <li>Restaurant devices, such as the kitchen tablet, are paired by an owner or manager and get their own token, stored by us only as a hash. A lost device can be unpaired at once.</li>
+      <li>So service never stops, a device keeps an offline copy of its restaurant's data and syncs when it is back online. Lock shared devices and unpair any you no longer use.</li>
+    </ul>
+  </section>
+
+  <section id="guests">
+    <h2>Guest ordering</h2>
+    <p>Table QR codes open a menu for that table only. Guest orders wait for a waiter to confirm them before reaching the kitchen, the number of open requests per table is limited, and requests are rate-limited, so a QR code cannot be used to flood a restaurant. QR codes can be blocked or changed by the restaurant at any time.</p>
+  </section>
+
+  <section id="infra">
+    <h2>Infrastructure</h2>
+    <p>AscelTable runs on Cloudflare's global network, with sign-in by Clerk and databases hosted by InsForge. Cloudflare and Clerk hold independent security certifications such as SOC 2, and Cloudflare protects the service against network attacks.</p>
+  </section>
+
+  <section id="people">
+    <h2>Our team</h2>
+    <p>Only authorised Ascelstack staff can access production systems, with individual accounts, and only to provide support or keep the service running. We do not look at a restaurant's data unless it asks us to, or we must to fix a problem or meet a legal duty.</p>
+  </section>
+
+  <section id="incidents">
+    <h2>Incidents</h2>
+    <p>If something goes wrong, we act to contain it, tell affected restaurants without delay, and report to CERT-In and the Data Protection Board of India where the law requires.</p>
+  </section>
+
+  <section id="disclosure">
+    <h2>Report a vulnerability</h2>
+    <p>If you think you have found a security issue, please email <a href={`mailto:${c.support}?subject=Security%20report`}>{c.support}</a> with the subject "Security report". Include the steps to reproduce it and the impact.</p>
+    <ul>
+      <li>Test only against your own account or the demo, and do not access, change or delete other people's data.</li>
+      <li>Do not run denial-of-service, spam or social engineering tests.</li>
+      <li>Give us a reasonable time to fix the issue before telling anyone else.</li>
+    </ul>
+    <p>We reply within 2 working days, keep you updated, and will not take legal action against good-faith research that follows these guidelines. A machine-readable contact is published at <a href="/.well-known/security.txt">/.well-known/security.txt</a>.</p>
+  </section>
+</LegalPage>

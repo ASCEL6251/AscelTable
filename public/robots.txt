@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /t/
+Disallow: /sign-in
+Disallow: /sign-up
+
+Sitemap: https://asceltable.com/sitemap.xml
