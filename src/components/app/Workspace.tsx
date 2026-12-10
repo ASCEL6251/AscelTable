@@ -15,6 +15,7 @@ import { KitchenView } from './KitchenView';
 import { CashierView } from './CashierView';
 import { BillsView } from './BillsView';
 import { OrdersView } from './OrdersView';
+import { useGuestAlerts } from './GuestInbox';
 
 const Dashboard = lazy(() => import('./Dashboard'));
 const MenuManager = lazy(() => import('./MenuManager'));
@@ -50,6 +51,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
   const settings = useData(settingsOf);
   const restaurant = useData((s) => s.restaurant)!;
   const billingQueue = useData((s) => [...s.order.values()].filter((o) => o.status === 'billing' && !o.deleted).length);
+  const guestQueue = useData((s) => [...s.guest_request.values()].filter((r) => r.status === 'new' && !r.deleted).length);
   const kitchenQueue = useData((s) => [...s.order_item.values()].filter((i) => (i.status === 'sent' || i.status === 'preparing') && !i.deleted).length);
   const loc = useLocation();
   const actor = session.actor!;
@@ -62,7 +64,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
   const nav = useMemo(() => {
     const items: { view: View; label: string; icon: ReactNode; badge?: number; group: 'service' | 'manage' }[] = [];
     const service = mode !== 'kitchen';
-    if (service && (can(settings, role, 'takeOrders') || can(settings, role, 'generateBill'))) items.push({ view: 'floor', label: 'Tables', icon: <LayoutGrid size={19} />, group: 'service' });
+    if (service && (can(settings, role, 'takeOrders') || can(settings, role, 'generateBill'))) items.push({ view: 'floor', label: 'Tables', icon: <LayoutGrid size={19} />, badge: can(settings, role, 'takeOrders') ? guestQueue : 0, group: 'service' });
     if (service && can(settings, role, 'takeOrders')) items.push({ view: 'orders', label: 'Orders', icon: <ShoppingBag size={19} />, group: 'service' });
     if (settings.features.kitchenDisplay && (can(settings, role, 'kitchenView') || ownerish) && (mode === 'kitchen' || mode === 'any' || ownerish)) items.push({ view: 'kitchen', label: 'Kitchen', icon: <ChefHat size={19} />, badge: kitchenQueue, group: 'service' });
     if (settings.features.cashierDesk && can(settings, role, 'settleBill') && mode !== 'kitchen') items.push({ view: 'cashier', label: 'Cashier desk', icon: <Wallet size={19} />, badge: billingQueue, group: 'service' });
@@ -73,7 +75,8 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
     if (ownerish && mgr('staff')) items.push({ view: 'staff', label: 'Staff', icon: <Users size={19} />, group: 'manage' });
     if (ownerish) items.push({ view: 'settings', label: 'Settings', icon: <SettingsIcon size={19} />, group: 'manage' });
     return items;
-  }, [settings, role, mode, ownerish, billingQueue, kitchenQueue]);
+  }, [settings, role, mode, ownerish, billingQueue, kitchenQueue, guestQueue]);
+  useGuestAlerts(mode !== 'kitchen' && can(settings, role, 'takeOrders'));
 
   const requested = loc.path.replace(/^\/app\/?/, '').split('/')[0] as View;
   const home: View | undefined = role === 'cashier' ? 'cashier' : role === 'kitchen' ? 'kitchen' : undefined;

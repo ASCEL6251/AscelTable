@@ -208,6 +208,7 @@ function FeaturesTab() {
       <Toggle checked={f.takeaway} onChange={(v) => set('takeaway', v)} label="Takeaway orders" />
       <Toggle checked={f.delivery} onChange={(v) => set('delivery', v)} label="Delivery orders" />
       <Toggle checked={f.askGuests} onChange={(v) => set('askGuests', v)} label="Ask number of guests when seating" />
+      <Toggle checked={f.guestOrders} onChange={(v) => set('guestOrders', v)} label="Guests can order from the table QR code" hint="Guests pick dishes on their phone; a waiter confirms each order before it goes to the kitchen. Calling a waiter and asking for the bill always work." />
     </fieldset>
     {bar}
   </>;

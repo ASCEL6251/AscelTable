@@ -77,11 +77,11 @@ function QrRow({ code, origin, rid, canDelete, onChanged, onDelete }: { code: Co
         {code.blocked && <span className="flag danger">Blocked{code.blocked_reason ? `: ${code.blocked_reason}` : ''}</span>}
         <a className="muted small mono" href={url} target="_blank" rel="noreferrer">{url.replace(/^https?:\/\//, '')}</a></div>
       <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (!('error' in check)) save({ target: check.url }, 'Destination updated. Live within a minute.'); }}>
-        <input aria-label="Destination" placeholder="https://… where this code should go" value={target} maxLength={2000} onChange={(e) => setTarget(e.target.value)} />
+        <input aria-label="Destination" placeholder={code.kind === 'table' ? 'AscelTable table menu (or paste your own https:// link)' : 'https://… where this code should go'} value={target} maxLength={2000} onChange={(e) => setTarget(e.target.value)} />
         {dirty && <Btn type="submit" size="sm" variant="primary" busy={busy} disabled={'error' in check}>Save</Btn>}
       </form>
       {dirty && 'error' in check && <small className="error-text">{check.error}</small>}
-      <small className="muted">{code.scans.toLocaleString()} scans · {code.week.toLocaleString()} this week{!code.target && ' · no destination yet, guests see a “not active” page'}</small>
+      <small className="muted">{code.scans.toLocaleString()} scans · {code.week.toLocaleString()} this week{!code.target && (code.kind === 'table' ? ' · opens your table menu: guests order, call a waiter or ask for the bill' : ' · no destination yet, guests see a “not active” page')}</small>
     </div>
     <div className="qr-actions">
       <Toggle checked={code.active} label="" onChange={(active) => save({ active }, active ? 'Code switched on' : 'Code paused')} />
@@ -116,7 +116,7 @@ function TableCodes({ rid, tables, onClose }: { rid: string; tables: Fixture[]; 
   const [busy, run] = useAction();
   const check = checkTarget(target);
   return <Modal title={`QR codes for ${tables.length} table${tables.length > 1 ? 's' : ''}`} subtitle={tables.map((t) => t.label).join(', ')} onClose={onClose}>
-    <Field label="Where should they go?" hint="For example your online menu. You can change it per table later." error={target && 'error' in check ? check.error : undefined}>
+    <Field label="Custom link (optional)" hint="Leave empty to use AscelTable’s table menu: guests order from their phone, call a waiter or ask for the bill, and your waiter confirms every order. You can change it per table later." error={target && 'error' in check ? check.error : undefined}>
       <input placeholder="https://" value={target} onChange={(e) => setTarget(e.target.value)} />
     </Field>
     <Btn variant="primary" size="lg" busy={busy} disabled={'error' in check} onClick={() => run(async () => {
@@ -138,7 +138,7 @@ async function download(url: string, name: string) {
 async function printCards(origin: string, codes: Code[], tables: Fixture[]) {
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const label = (c: Code) => tables.find((t) => t.id === c.table_id)?.label ?? c.label;
-  const cards = await Promise.all(codes.map(async (c) => `<div class="card"><img src="${await qrImage(`${origin}/${c.code}`, 480)}" alt=""><b>${esc(label(c))}</b><small>Scan to view the menu</small><i>${esc(origin.replace(/^https?:\/\//, ''))}/${c.code}</i></div>`));
+  const cards = await Promise.all(codes.map(async (c) => `<div class="card"><img src="${await qrImage(`${origin}/${c.code}`, 480)}" alt=""><b>${esc(label(c))}</b><small>${c.kind === 'table' && !c.target ? 'Scan to order or call your waiter' : 'Scan to view the menu'}</small><i>${esc(origin.replace(/^https?:\/\//, ''))}/${c.code}</i></div>`));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Table QR cards</title><style>
 @page{size:A4;margin:12mm}body{margin:0;font-family:system-ui,sans-serif;color:#1d2b23}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.card{border:1px dashed #b8b2a5;border-radius:4mm;padding:6mm;text-align:center;break-inside:avoid;display:grid;gap:2mm}

@@ -33,8 +33,12 @@ export interface Bill extends Base { order_id: string; number: string; status: B
 export interface Member { id: string; email: string; name: string; role: 'owner' | 'manager'; status: 'invited' | 'active' | 'removed'; clerk_user_id: string | null }
 export interface Device { id: string; name: string; mode: DeviceMode; series: string; last_seen_at: string | null; revoked_at: string | null; created_at: string }
 
-export type Entity = 'staff' | 'area' | 'fixture' | 'category' | 'item' | 'order' | 'order_item' | 'kot' | 'bill' | 'audit';
-export const entities: Entity[] = ['staff', 'area', 'fixture', 'category', 'item', 'order', 'order_item', 'kot', 'bill', 'audit'];
+export interface GuestLine { item_id: string; name: string; qty: number; unit_price: number; options: { name: string; price: number }[]; note: string }
+export type GuestRequestKind = 'order' | 'call' | 'bill';
+export interface GuestRequest extends Base { table_id: string | null; table_label: string; kind: GuestRequestKind; status: 'new' | 'accepted' | 'declined' | 'done'; lines: GuestLine[]; note: string; total: number; created_at: string; handled_by: string | null; handled_name: string; handled_at: string | null; order_id: string | null; item_ids: string[] }
+
+export type Entity = 'staff' | 'area' | 'fixture' | 'category' | 'item' | 'order' | 'order_item' | 'kot' | 'bill' | 'guest_request' | 'audit';
+export const entities: Entity[] = ['staff', 'area', 'fixture', 'category', 'item', 'order', 'order_item', 'kot', 'bill', 'guest_request', 'audit'];
 export interface Op { op_id: string; entity: Entity; row: Record<string, unknown> & { id: string }; at: string }
 
 // ---------------------------------------------------------------- settings
@@ -52,7 +56,7 @@ export interface Settings {
   tax: { mode: 'exclusive' | 'inclusive'; defaultRate: number; split: boolean; splitNames: [string, string]; label: string };
   serviceCharge: number; roundOff: boolean; billFooter: string; billHeader: string;
   paymentMethods: Payment['method'][];
-  features: { kitchenDisplay: boolean; cashierDesk: boolean; takeaway: boolean; delivery: boolean; askGuests: boolean; autoSendKot: boolean; pinEveryAction: boolean };
+  features: { guestOrders: boolean; kitchenDisplay: boolean; cashierDesk: boolean; takeaway: boolean; delivery: boolean; askGuests: boolean; autoSendKot: boolean; pinEveryAction: boolean };
   permissions: Record<StaffRole, RolePermissions>;
   manager: ManagerPermissions;
   kitchenStations: string[];

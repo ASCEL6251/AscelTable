@@ -1,7 +1,7 @@
 import { useSyncExternalStore, useRef } from 'react';
 import { db, entityStore, getMeta, setMeta, stores, type OutboxEntry, type Store } from './db';
 import { normalizeSettings } from '../lib/settings';
-import type { Area, Bill, Category, Entity, Fixture, Item, Kot, Order, OrderItem, Restaurant, Staff } from '../lib/types';
+import type { Area, Bill, Category, Entity, Fixture, GuestRequest, Item, Kot, Order, OrderItem, Restaurant, Staff } from '../lib/types';
 
 export const uid = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
@@ -9,11 +9,11 @@ export const now = () => new Date().toISOString();
 export interface State {
   restaurant: Restaurant | null;
   staff: Map<string, Staff>; area: Map<string, Area>; fixture: Map<string, Fixture>; category: Map<string, Category>; item: Map<string, Item>;
-  order: Map<string, Order>; order_item: Map<string, OrderItem>; kot: Map<string, Kot>; bill: Map<string, Bill>;
+  order: Map<string, Order>; order_item: Map<string, OrderItem>; kot: Map<string, Kot>; bill: Map<string, Bill>; guest_request: Map<string, GuestRequest>;
 }
-type Rows = { staff: Staff; area: Area; fixture: Fixture; category: Category; item: Item; order: Order; order_item: OrderItem; kot: Kot; bill: Bill };
+type Rows = { staff: Staff; area: Area; fixture: Fixture; category: Category; item: Item; order: Order; order_item: OrderItem; kot: Kot; bill: Bill; guest_request: GuestRequest };
 
-const empty = (): State => ({ restaurant: null, staff: new Map(), area: new Map(), fixture: new Map(), category: new Map(), item: new Map(), order: new Map(), order_item: new Map(), kot: new Map(), bill: new Map() });
+const empty = (): State => ({ restaurant: null, staff: new Map(), area: new Map(), fixture: new Map(), category: new Map(), item: new Map(), order: new Map(), order_item: new Map(), kot: new Map(), bill: new Map(), guest_request: new Map() });
 
 let state: State = empty();
 let version = 0;

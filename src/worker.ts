@@ -70,7 +70,7 @@ export default {
       return securityHeaders(await serveMedia(request, env, url), env, url.pathname);
     }
     // Client-routed pages: every /app/*, /sign-in/*, /sign-up/* URL serves its static shell.
-    const spa = /^\/(app|sign-in|sign-up)(\/|$)/.exec(url.pathname);
+    const spa = /^\/(app|sign-in|sign-up|t)(\/|$)/.exec(url.pathname);
     if (spa && (request.method === 'GET' || request.method === 'HEAD') && !/\.[a-z0-9]+$/i.test(url.pathname)) {
       let shell = await env.ASSETS.fetch(new Request(new URL(`/${spa[1]}/`, url), { headers: request.headers }));
       if (shell.status >= 300 && shell.status < 400) shell = await env.ASSETS.fetch(new Request(new URL(`/${spa[1]}`, url), { headers: request.headers }));

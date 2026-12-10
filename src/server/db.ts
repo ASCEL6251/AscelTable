@@ -16,6 +16,9 @@ export async function rpc<T>(env: AppEnv, fn: string, args: Record<string, unkno
     const known = /workspace limit reached|device limit reached|email in use|password required|staff not found|too many open pairing codes|only managers can be invited|this email is the owner|duplicate key value|pin required/.exec(text);
     const friendly: Record<string, string> = { 'duplicate key value': 'That already exists.', 'email in use': 'That email is already used for another login.', 'password required': 'Set a password for the new login.', 'staff not found': 'Save this staff member and let it sync, then try again.', 'pin required': 'Set a 4-digit PIN for the new person.' };
     const codes: Record<string, string> = { 'email in use': 'email_in_use', 'password required': 'password_required', 'pin required': 'pin_required' };
+    // Guest-facing messages raised as "guest: <sentence>".
+    const guest = /guest: ([^"\\]{3,160})/.exec(text);
+    if (guest) throw new Fault(409, guest[1].trim(), 'guest_refused');
     if (known) throw new Fault(409, friendly[known[0]] ?? known[0][0].toUpperCase() + known[0].slice(1) + '.', codes[known[0]]);
     console.error('rpc failed', fn, response.status, text.slice(0, 300));
     throw new Fault(502, 'The database did not respond. Try again in a moment.', 'db_unavailable');

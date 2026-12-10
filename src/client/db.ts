@@ -6,7 +6,7 @@ import type { Entity, Op } from '../lib/types';
  * keep working without a connection. Writes go to the entity store immediately and to the outbox;
  * the sync engine uploads the outbox in order when online.
  */
-export const stores = ['restaurant', 'staff', 'area', 'fixture', 'category', 'item', 'order', 'order_item', 'kot', 'bill'] as const;
+export const stores = ['restaurant', 'staff', 'area', 'fixture', 'category', 'item', 'order', 'order_item', 'kot', 'bill', 'guest_request'] as const;
 export type Store = typeof stores[number];
 
 export interface OutboxEntry extends Op { seq?: number; staff_id: string | null; attempts: number; held?: string; error?: string }
@@ -20,11 +20,12 @@ export function useDatabase(restaurantId: string) {
 }
 
 export function db() {
-  dbPromise ??= openDB(dbName, 1, {
+  dbPromise ??= openDB(dbName, 2, {
     upgrade(database) {
-      for (const s of stores) database.createObjectStore(s, { keyPath: 'id' });
-      database.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
-      database.createObjectStore('meta');
+      // v2 adds guest_request; creating only what is missing upgrades v1 in place.
+      for (const s of stores) if (!database.objectStoreNames.contains(s)) database.createObjectStore(s, { keyPath: 'id' });
+      if (!database.objectStoreNames.contains('outbox')) database.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
+      if (!database.objectStoreNames.contains('meta')) database.createObjectStore('meta');
     },
   });
   return dbPromise;

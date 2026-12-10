@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { BellRing, Box, Expand, LayoutGrid, Map as MapIcon, Minus, Plus, ReceiptText, Rotate3d, Scan, ShoppingBag, Truck, Users, X } from 'lucide-react';
+import { BellRing, Box, Hand, QrCode, Expand, LayoutGrid, Map as MapIcon, Minus, Plus, ReceiptText, Rotate3d, Scan, ShoppingBag, Truck, Users, X } from 'lucide-react';
 import { openOrder as openOrderAction } from '../../client/actions';
 import { allowed, useSession } from '../../client/session';
 import { itemsOf, live, settingsOf, sortBy, useData, type State } from '../../client/store';
@@ -8,6 +8,7 @@ import { isTableKind, type Fixture, type Order } from '../../lib/types';
 import { openOrder } from './Workspace';
 import { Btn, cx, Elapsed, Empty, Field, Modal, Segmented, useAction, useMoney } from './ui';
 import { toPlan } from './plan';
+import { GuestInbox, guestFlags } from './GuestInbox';
 
 const Plan2D = lazy(() => import('../Plan2D'));
 const Restaurant3D = lazy(() => import('../Restaurant3D'));
@@ -34,6 +35,7 @@ export function tableStatuses(s: State): TableStatus[] {
 export function FloorView() {
   const areas = useData((s) => sortBy(live(s.area), (a) => a.position));
   const statuses = useData(tableStatuses);
+  const guests = useData(guestFlags);
   const settings = useData(settingsOf);
   const session = useSession();
   const fmt = useMoney();
@@ -74,6 +76,7 @@ export function FloorView() {
       </div>
       {!!areas.length && <Segmented size="sm" value={mode} onChange={(m) => { setMode(m); setFocus((f) => ({ key: f.key + 1 })); }} options={[['grid', <><LayoutGrid size={15} /> Grid</>], ['plan', <><MapIcon size={15} /> Plan</>], ['3d', <><Box size={15} /> 3D</>]]} />}
     </div>
+    <GuestInbox />
     {!statuses.length ? <Empty icon={<LayoutGrid size={30} />} title="No tables yet">{session.actor?.kind === 'owner' ? <p>Add tables in <a className="link" href="/app/layout">Floor plan</a>.</p> : <p>The owner hasn’t set up tables yet.</p>}</Empty>
       : mode === '3d' && plan && area ? <Stage3D key={area.id} plan={plan} shown={shown} focus={focus} setFocus={setFocus} onOpen={tap} canTake={canTake} />
       : mode === 'plan' && plan && area ? <div className="plan-wrap"><Suspense fallback={<div className="loading-view">Loading plan…</div>}>
@@ -81,7 +84,7 @@ export function FloorView() {
           select={(id) => { const t = shown.find((x) => x.table.id === id); if (t) tap(t); }} />
       </Suspense><Legend /></div>
       : <div className="table-grid">
-        {shown.map((t) => <div key={t.table.id} className="table-card-wrap"><button className={cx('table-card', t.order ? 'busy' : 'free', t.billing && 'billing', t.ready > 0 && 'ready', t.table.kind === 'round' && 'round')} onClick={() => tap(t)}>
+        {shown.map((t) => { const g = guests.get(t.table.id); return <div key={t.table.id} className="table-card-wrap"><button className={cx('table-card', t.order ? 'busy' : 'free', t.billing && 'billing', t.ready > 0 && 'ready', g && 'calling', t.table.kind === 'round' && 'round')} onClick={() => tap(t)}>
           <div className="tc-top"><strong>{t.table.label}</strong><span className="seats"><Users size={13} /> {t.order?.guests || t.table.seats}</span></div>
           {t.order ? <>
             <div className="tc-total">{fmt(t.total)}</div>
@@ -93,7 +96,12 @@ export function FloorView() {
               {t.inKitchen > 0 && !t.ready && <span className="flag">{t.inKitchen} cooking</span>}
             </div>
           </> : <div className="tc-free">Free</div>}
-        </button><button className="tc-3d" onClick={() => view3d(t)} title={`See ${t.table.label} in 3D`} aria-label={`See ${t.table.label} in 3D`}><Box size={14} /></button></div>)}
+          {g && <div className="tc-flags tc-guest">
+            {g.order > 0 && <span className="flag flag-guest"><QrCode size={12} /> {g.order > 1 ? `${g.order} orders` : 'Order'} to confirm</span>}
+            {g.call && <span className="flag flag-guest"><Hand size={12} /> Calling</span>}
+            {g.bill && <span className="flag flag-guest"><ReceiptText size={12} /> Wants bill</span>}
+          </div>}
+        </button><button className="tc-3d" onClick={() => view3d(t)} title={`See ${t.table.label} in 3D`} aria-label={`See ${t.table.label} in 3D`}><Box size={14} /></button></div>; })}
       </div>}
     {seat && <SeatModal table={seat} onClose={() => setSeat(null)} />}
     {takeaway && <TakeawayModal type={takeaway} onClose={() => setTakeaway(null)} />}

@@ -30,7 +30,7 @@ export const defaultSettings: Settings = {
   tax: { mode: 'exclusive', defaultRate: 500, split: true, splitNames: ['CGST', 'SGST'], label: 'GST' },
   serviceCharge: 0, roundOff: true, billFooter: 'Thank you for dining with us!', billHeader: '',
   paymentMethods: ['cash', 'upi', 'card'],
-  features: { kitchenDisplay: true, cashierDesk: false, takeaway: true, delivery: false, askGuests: true, autoSendKot: false, pinEveryAction: false },
+  features: { guestOrders: true, kitchenDisplay: true, cashierDesk: false, takeaway: true, delivery: false, askGuests: true, autoSendKot: false, pinEveryAction: false },
   permissions: {
     waiter: { ...none, takeOrders: true, sendKot: true, markServed: true, moveTable: true, generateBill: true, markUnavailable: false },
     cashier: { ...none, takeOrders: true, sendKot: true, markServed: true, moveTable: true, generateBill: true, settleBill: true, applyDiscount: true, reprintBill: true, viewSales: true },

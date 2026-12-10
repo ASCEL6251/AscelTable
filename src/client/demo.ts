@@ -12,6 +12,29 @@ import { countries, menuTemplates } from '../lib/templates';
 import type { DeviceSession, Entity, Item, Order } from '../lib/types';
 
 export const DEMO_ID = 'demo';
+
+// Demo dish photos (Wikimedia Commons, see /menu/credits.html) and short menu descriptions.
+const slugOf = (name: string) => name.toLowerCase().replace(/\s*\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const dishes: Record<string, { d: string; options?: [string, string, number][] }> = {
+  'Paneer Tikka': { d: 'Cottage cheese, peppers and onion, marinated in hung curd and spices, charred in the tandoor.', options: [['Extras', 'Extra mint chutney', 20], ['Extras', 'Make it malai (creamy)', 40]] },
+  'Veg Spring Roll': { d: 'Crisp rolls of cabbage, carrot and glass noodles, with sweet chilli dip.' },
+  'Chicken 65': { d: 'Chennai-style fried chicken tossed with curry leaves, garlic and red chilli.' },
+  'Tandoori Chicken (Half)': { d: 'Bone-in chicken in a smoky yoghurt-chilli marinade, served with onion and lemon.' },
+  'Paneer Butter Masala': { d: 'Soft paneer in a velvety tomato, butter and cashew gravy.', options: [['Spice', 'Less spicy', 0], ['Spice', 'Extra spicy', 0]] },
+  'Dal Makhani': { d: 'Black lentils slow-cooked overnight with butter and cream.' },
+  'Butter Chicken': { d: 'Tandoor-roasted chicken simmered in a rich tomato and butter gravy.', options: [['Spice', 'Less spicy', 0], ['Spice', 'Extra spicy', 0], ['Extras', 'Boneless', 30]] },
+  'Mutton Rogan Josh': { d: 'Kashmiri curry of tender mutton with Kashmiri chilli, fennel and ginger.' },
+  'Tandoori Roti': { d: 'Whole-wheat flatbread baked against the clay oven.' },
+  'Butter Naan': { d: 'Soft leavened bread from the tandoor, brushed with butter.' },
+  'Garlic Naan': { d: 'Naan topped with garlic and coriander, finished with butter.' },
+  'Jeera Rice': { d: 'Basmati rice tempered with cumin and ghee.' },
+  'Veg Biryani': { d: 'Fragrant basmati layered with vegetables, saffron and fried onion. Served with raita.' },
+  'Chicken Biryani': { d: 'Dum-cooked basmati with spiced chicken and saffron. Served with raita.' },
+  'Masala Chai': { d: 'Strong tea brewed with milk, ginger and cardamom.' },
+  'Fresh Lime Soda': { d: 'Fresh lime with soda, sweet, salted or mixed.', options: [['Style', 'Sweet', 0], ['Style', 'Salted', 0]] },
+  'Sweet Lassi': { d: 'Thick chilled yoghurt drink, lightly sweetened.' },
+  'Mineral Water': { d: 'Chilled 1 litre bottle.' },
+};
 const NAME = 'Juniper House (demo)';
 
 export async function enterDemo() {
@@ -40,7 +63,11 @@ export async function enterDemo() {
   tpl.categories.forEach((c, ci) => {
     const cat = { id: uid(), name: c.name, position: ci, station: settings.kitchenStations[0], color: '', deleted: false };
     rows.push(['category', cat]);
-    c.items.forEach(([n, price, diet], ii) => rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: '', price: toMinor(price, settings.currency), tax_rate: settings.tax.defaultRate, diet: diet ?? '', station: '', available: true, options: [], position: ii, image: '', deleted: false }]));
+    c.items.forEach(([n, price, diet], ii) => {
+      const look = dishes[n];
+      const options = (look?.options ?? []).map(([group, name, extra]) => ({ id: uid(), group, name, price: toMinor(extra, settings.currency) }));
+      rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: look?.d ?? '', price: toMinor(price, settings.currency), tax_rate: settings.tax.defaultRate, diet: diet ?? '', station: '', available: true, options, position: ii, image: look ? `/menu/${slugOf(n)}.webp` : '', deleted: false }]);
+    });
   });
   [['Ravi', 'waiter', '#3d5a80'], ['Meera', 'waiter', '#8c3b4a'], ['Arjun', 'cashier', '#7a4b2a'], ['Chef Kabir', 'kitchen', '#a4552c']].forEach(([name, role, color], i) =>
     rows.push(['staff', { id: uid(), name, role, color, pin_hash: '', active: true, sort: i, deleted: false }]));
@@ -93,7 +120,8 @@ function link() {
   return ch;
 }
 
-export async function joinDemo(role: keyof typeof roles) {
+/** Joins the linked demo's shared data without a device: used by the guest's phone (table QR page). */
+export async function connectDemo() {
   setDemo(true);
   useDatabase(DEMO_ID);
   const ch = link();
@@ -105,6 +133,11 @@ export async function joinDemo(role: keyof typeof roles) {
     if (e.data?.t === 'rows') applyPeerRows(e.data.rows);
     else if (e.data?.t === 'ready') void loadState(); // the main screen restarted the demo
   };
+  await loadState();
+}
+
+export async function joinDemo(role: keyof typeof roles) {
+  await connectDemo();
   const r = roles[role];
   const device: DeviceSession = { token: 'demo', id: 'demo-' + role, restaurant_id: DEMO_ID, name: r.name, mode: r.mode, series: r.series, restaurant_name: NAME, billSeq: 0, kotSeq: 0, orderSeq: 0 };
   setDevice(device);

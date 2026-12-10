@@ -1,7 +1,7 @@
 import { computeBill, type BillInput } from '../lib/billing';
-import type { Bill, Entity, Item, Order, OrderItem, OrderType, Payment } from '../lib/types';
+import type { Bill, Entity, GuestRequest, Item, Order, OrderItem, OrderType, Payment } from '../lib/types';
 import { getSession } from './session';
-import { getState, itemsOf, nextNumber, now, settingsOf, uid, write } from './store';
+import { getState, itemsOf, nextNumber, now, openOrderForTable, settingsOf, uid, write } from './store';
 
 type Change = [Entity, Record<string, unknown> & { id: string }];
 
@@ -92,6 +92,57 @@ export async function voidOrder(order: Order, reason: string) {
   const changes: Change[] = [['order', { id: order.id, status: 'void', closed_at: now(), note: (order.note ? order.note + ' · ' : '') + 'Cancelled: ' + reason }]];
   for (const l of itemsOf(s, order.id)) if (l.status !== 'void') changes.push(['order_item', l.status === 'pending' ? { id: l.id, deleted: true } : { id: l.id, status: 'void', void_reason: reason }]);
   changes.push(audit('order.void', 'order', order.id, { reason, table: order.table_label }));
+  await commit(changes);
+}
+
+// ---------------------------------------------------------------- guest requests (table QR)
+
+/**
+ * The waiter confirms a guest's order: the dishes join the table's order (opened if needed) and go to
+ * the kitchen at once. Prices come from the request, which the server priced from the live menu.
+ */
+export async function acceptGuestOrder(req: GuestRequest) {
+  const { actor: a, device } = actor();
+  const s = getState();
+  const settings = settingsOf(s);
+  let order = req.table_id ? openOrderForTable(s, req.table_id) : undefined;
+  const changes: Change[] = [];
+  if (!order) {
+    order = {
+      id: uid(), number: await nextNumber('order', device.series, (device as { orderSeq?: number }).orderSeq), table_id: req.table_id, table_label: req.table_label,
+      type: 'dine_in', status: 'open', guests: 0, staff_id: a.id, staff_name: a.name, note: '', customer_name: '', customer_phone: '',
+      opened_at: now(), bill_requested_at: null, closed_at: null, device_id: device.id, deleted: false,
+    };
+    changes.push(['order', order as never]);
+  } else if (order.status === 'billing') changes.push(['order', { id: order.id, status: 'open', bill_requested_at: null }]);
+  const at = now();
+  const kitchen = settings.features.kitchenDisplay;
+  const kotId = kitchen ? uid() : null;
+  if (kotId) changes.push(['kot', { id: kotId, order_id: order.id, number: await nextNumber('kot', device.series, (device as { kotSeq?: number }).kotSeq), table_label: req.table_label, staff_name: a.name, sent_at: at, deleted: false }]);
+  const ids: string[] = [];
+  for (const l of req.lines) {
+    const item = l.item_id ? s.item.get(l.item_id) : undefined;
+    const station = item?.station || (item && s.category.get(item.category_id)?.station) || 'kitchen';
+    const line: OrderItem = {
+      id: uid(), order_id: order.id, item_id: l.item_id, name: l.name, qty: l.qty, unit_price: l.unit_price,
+      tax_rate: item?.tax_rate || settings.tax.defaultRate, options: l.options, note: l.note, status: kotId ? 'sent' : 'pending',
+      station, kot_id: kotId, added_at: at, sent_at: kotId ? at : null, started_at: null, ready_at: null, served_at: null, void_reason: '', staff_id: a.id, deleted: false,
+    };
+    ids.push(line.id);
+    changes.push(['order_item', line as never]);
+  }
+  if (req.note) changes.push(['order', { id: order.id, note: ((order.note ? order.note + ' · ' : '') + 'Guest: ' + req.note).slice(0, 500) }]);
+  changes.push(['guest_request', { id: req.id, status: 'accepted', handled_by: a.id, handled_name: a.name, handled_at: at, order_id: order.id, item_ids: ids }]);
+  changes.push(audit('guest.accept', 'guest_request', req.id, { table: req.table_label, total: req.total }));
+  await commit(changes);
+  return order.id;
+}
+
+/** Answers a call or bill request, or declines an order the guest did not mean to send. */
+export async function closeGuestRequest(req: GuestRequest, status: 'done' | 'declined') {
+  const { actor: a } = actor();
+  const changes: Change[] = [['guest_request', { id: req.id, status, handled_by: a.id, handled_name: a.name, handled_at: now() }]];
+  if (status === 'declined') changes.push(audit('guest.decline', 'guest_request', req.id, { table: req.table_label, kind: req.kind }));
   await commit(changes);
 }
 

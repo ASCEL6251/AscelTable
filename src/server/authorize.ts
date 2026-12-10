@@ -16,6 +16,7 @@ const columns: Record<Entity, string[]> = {
   kot: ['id', 'order_id', 'number', 'table_label', 'staff_name', 'sent_at', 'deleted'],
   bill: ['id', 'order_id', 'number', 'status', 'table_label', 'customer_name', 'customer_phone', 'lines', 'taxes', 'subtotal', 'discount', 'discount_reason', 'service_charge', 'tax', 'round_off', 'total', 'payments', 'issued_at', 'paid_at', 'created_by', 'created_by_name', 'settled_by_name', 'void_reason', 'printed', 'device_id', 'deleted'],
   audit: ['id', 'actor_id', 'actor_name', 'action', 'entity', 'entity_id', 'detail', 'at'],
+  guest_request: ['id', 'status', 'handled_by', 'handled_name', 'handled_at', 'order_id', 'item_ids'],
 };
 export const entityList = Object.keys(columns) as Entity[];
 
@@ -84,6 +85,10 @@ export function authorize(entity: Entity, row: Record<string, unknown>, actor: A
       if (can(settings, role, 'takeOrders') || can(settings, role, 'kitchenView')) return null;
       return deny('This role cannot change order items.');
     }
+    case 'guest_request':
+      // Guests create requests through the public endpoint; devices only mark them handled.
+      if (row.status !== undefined && !['accepted', 'declined', 'done'].includes(String(row.status))) return deny('A guest request can only be accepted, declined or closed.');
+      return can(settings, role, 'takeOrders') || can(settings, role, 'generateBill') ? null : deny('This role cannot answer guest requests.');
     case 'kot':
       return can(settings, role, 'sendKot') ? null : deny('You cannot send orders to the kitchen.');
     case 'bill': {

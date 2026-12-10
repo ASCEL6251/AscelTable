@@ -403,7 +403,7 @@ route('GET', '/sync/pull', async (c) => {
   return json(result);
 });
 
-const tables: Record<Entity, string> = { staff: 'staff', area: 'areas', fixture: 'fixtures', category: 'categories', item: 'items', order: 'orders', order_item: 'order_items', kot: 'kots', bill: 'bills', audit: 'audit_log' };
+const tables: Record<Entity, string> = { staff: 'staff', area: 'areas', fixture: 'fixtures', category: 'categories', item: 'items', order: 'orders', order_item: 'order_items', kot: 'kots', bill: 'bills', audit: 'audit_log', guest_request: 'guest_requests' };
 route('POST', '/sync/rows', async (c) => {
   const device = await requireDevice(c);
   const input = await body(c, z.object({ entity: z.enum(entityList as [Entity, ...Entity[]]), ids: z.array(uuid).min(1).max(100) }), 20_000);
@@ -536,6 +536,51 @@ route('GET', '/live', async (c) => {
   const headers = new Headers(c.request.headers);
   headers.set('X-Device-Id', device.id);
   return stub.fetch(new Request(c.request.url, { headers }));
+});
+
+// ---------------------------------------------------------------- guests at the table (public, from the table QR)
+
+const guestCode = (c: Ctx) => {
+  const code = c.params.code.toLowerCase();
+  if (!/^[a-z0-9]{4,32}$/.test(code)) throw new Fault(404, 'This QR code is not valid.', 'not_found');
+  return code;
+};
+
+route('GET', '/guest/:code/menu', async (c) => {
+  const code = guestCode(c);
+  const store = cache(c.env);
+  let menu = await store.get<Record<string, unknown> | { none: true }>('gmenu:' + code);
+  if (!menu) {
+    menu = (await rpc<Record<string, unknown> | null>(c.env, 'app_guest_menu', { p_code: code })) ?? { none: true };
+    await store.set('gmenu:' + code, menu, 30);
+  }
+  if ('none' in menu) throw new Fault(404, 'This table QR code is not active. Please ask the staff.', 'not_found');
+  return json(menu);
+});
+
+route('POST', '/guest/:code/requests', async (c) => {
+  const code = guestCode(c);
+  await limit(c.env.RL_AUTH, 'guest:' + c.ip, 'Too many requests. Wait a minute and try again.');
+  const store = cache(c.env);
+  if (await store.hit('guest:' + code, 3600) > 60) throw new Fault(429, 'This table has sent many requests. Please call your waiter.', 'rate_limited');
+  const input = await body(c, z.object({
+    id: uuid,
+    kind: z.enum(['order', 'call', 'bill']),
+    note: z.string().trim().max(300).default(''),
+    lines: z.array(z.object({ item_id: uuid, qty: z.number().int().min(1).max(20), options: z.array(z.string().max(60)).max(20).default([]), note: z.string().max(140).default('') })).max(30).default([]),
+  }), 20_000);
+  const created = await rpc<{ id: string; restaurant_id: string; repeat: boolean }>(c.env, 'app_guest_request', {
+    p_code: code, p_id: input.id, p_kind: input.kind, p_lines: input.lines, p_note: input.note,
+  });
+  if (!created.repeat) notify(c, created.restaurant_id, 0, 'guest', ['guest_request']);
+  return json({ id: created.id }, created.repeat ? 200 : 201);
+});
+
+route('GET', '/guest/:code/status', async (c) => {
+  const code = guestCode(c);
+  const ids = (c.url.searchParams.get('ids') ?? '').split(',').filter((id) => uuid.safeParse(id).success).slice(0, 20);
+  if (!ids.length) return json({ requests: [] });
+  return json({ requests: await rpc(c.env, 'app_guest_status', { p_code: code, p_ids: ids }) });
 });
 
 // ---------------------------------------------------------------- dispatch

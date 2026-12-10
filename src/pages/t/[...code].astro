@@ -1,0 +1,24 @@
+---
+// Guest table page: one static shell serves every /t/<code> (the Worker maps them here).
+import GuestApp from '../../components/guest/GuestApp';
+import '../../styles/guest.css';
+export const prerender = true;
+export function getStaticPaths() {
+  return [{ params: { code: undefined } }, { params: { code: 'demo' } }];
+}
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fffefa" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" />
+  <title>Menu · AscelTable</title>
+</head>
+<body><GuestApp client:only="react" /></body>
+</html>

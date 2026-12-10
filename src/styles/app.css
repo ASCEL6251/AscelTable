@@ -814,3 +814,23 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .kds-pro .tk-wait{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border-radius:13px;background:#9fdc8f14;border:1px dashed #9fdc8f44;color:#9fdc8f;font-weight:600;font-size:.9rem}
 @media(max-width:760px){.kp-head{padding:12px;gap:12px}.kp-title{flex:1;margin:0}.kp-tools{gap:6px}.kp-tool-text{padding:0}.kp-tool-text span{display:none}.kp-stats{order:3;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}.kp-stat{flex-direction:column;justify-content:center;gap:1px;padding:7px 4px;min-height:58px}.kp-stat i{display:none}.kp-stat strong{color:var(--c)}.kp-grid{grid-template-columns:1fr}.kp-title h1{font-size:1.3rem}.kp-mark{width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){.kds-pro .ticket-card,.kp-stat.is-late{animation:none}}
+
+/* ---------------------------------------------------------------- guest requests (table QR) */
+.guest-inbox{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:linear-gradient(180deg,var(--accent-soft),var(--surface) 70%);border-radius:14px;padding:12px;display:grid;gap:10px;animation:gi-in .35s ease both}
+@keyframes gi-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.gi-head{display:flex;align-items:center;gap:8px;color:var(--ink)}.gi-head svg{color:var(--accent)}.gi-head small{color:var(--muted);margin-left:auto;font-size:.78rem}
+.gi-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:10px}
+.gi-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:9px;align-content:start;box-shadow:0 6px 18px #1d2b2310;animation:gi-in .3s ease both}
+.gi-card.gi-call,.gi-card.gi-bill{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.gi-top{display:flex;align-items:center;gap:10px}.gi-top>:last-child{margin-left:auto;font-size:.8rem}
+.gi-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:#8b4d10;flex:none}
+.gi-order .gi-icon{background:var(--green-soft);color:var(--green)}
+.gi-title{display:grid;line-height:1.2}.gi-title b{font-size:1.05rem}.gi-title span{color:var(--muted);font-size:.8rem}
+.gi-lines{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.9rem}.gi-lines small{color:var(--muted)}
+.gi-note{color:#8b4d10;font-size:.82rem}
+.gi-total{display:flex;justify-content:space-between;border-top:1px dashed var(--line-2);padding-top:7px;font-size:.88rem;color:var(--muted)}.gi-total b{color:var(--ink);font-variant-numeric:tabular-nums}
+.gi-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.gi-actions .btn-primary{flex:1;justify-content:center}
+.table-card.calling{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent);animation:gi-pulse 1.8s ease-in-out infinite}
+@keyframes gi-pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent)}}
+.tc-guest{margin-top:0}.flag-guest{background:var(--accent);color:#fff}
+@media(prefers-reduced-motion:reduce){.guest-inbox,.gi-card,.table-card.calling{animation:none}}
