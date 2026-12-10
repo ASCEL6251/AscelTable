@@ -17,10 +17,12 @@ const moments=[
     <img class="story-fallback" src="/dining.webp" alt="" width="1700" height="1133" fetchpriority="high"/>
     <div class="story-scene" data-story-scene></div>
     <div class="story-veil"></div>
+    <img class="story-watermark" src="/brand/ascelstack-light.svg" alt="" aria-hidden="true"/>
     <div class="story-container">
       <div class="story-present">
         <div class="story-copy">
           {moments.map(({title,body,chapter},i)=><div data-story-copy={i} hidden={i!==0}>
+            {i===0&&<a class="story-powered" href="https://ascelstack.com" target="_blank" rel="noopener"><img src="/brand/ascelstack-light.svg" width="18" height="18" alt=""/><span>Powered by <b>Ascelstack</b></span></a>}
             <p class="eyebrow story-kicker"><span></span>{i===0?'Restaurant operations, in sync':chapter}</p>
             {i===0?<h1>Every table.<br/><em>In service.</em></h1>:<h2>{title}</h2>}
             <p>{body}</p>
@@ -42,8 +44,8 @@ const moments=[
           <button type="button" data-story-jump="2">Serving & sales</button>
         </nav>
         <div class="story-secondary">
-          <button type="button" class="story-sound" data-story-sound aria-pressed="false" hidden><span data-sound-muted><VolumeX size={17}/></span><span data-sound-on hidden><Volume2 size={17}/></span><span data-sound-label>Sound off</span></button>
-          <a href="#floor-plan">Skip to dashboard <ArrowDown size={15}/></a>
+          <button type="button" class="story-sound" data-story-sound aria-pressed="false" hidden><span data-sound-muted><VolumeX size={17}/></span><span data-sound-on hidden><Volume2 size={17}/></span><span class="sound-text" data-sound-label>Sound off</span></button>
+          <a href="#floor-plan"><span class="skip-long">Skip to dashboard</span><span class="skip-short">Skip</span> <ArrowDown size={15}/></a>
         </div>
       </div>
       <div class="story-static-link"><a href="#floor-plan">Explore the platform <ArrowDown size={16}/></a></div>

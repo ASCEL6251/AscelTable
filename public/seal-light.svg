@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs><path id="t" d="M30 100 A70 70 0 0 1 170 100"/><path id="b" d="M24 100 A76 76 0 0 0 176 100"/></defs>
+<circle cx="100" cy="100" r="96" fill="none" stroke="#f4f5ef" stroke-width="3"/>
+<circle cx="100" cy="100" r="88" fill="none" stroke="#f4f5ef" stroke-width="1"/>
+<circle cx="100" cy="100" r="62" fill="none" stroke="#f4f5ef" stroke-width="1"/>
+<text font-family="Didot,'Bodoni 72',Georgia,serif" font-size="17" letter-spacing="6" fill="#f4f5ef" text-anchor="middle"><textPath href="#t" startOffset="50%">ASCELTABLE</textPath></text>
+<text font-family="Inter,Helvetica,Arial,sans-serif" font-size="10" font-weight="600" letter-spacing="5" fill="#a8d5b5" text-anchor="middle"><textPath href="#b" startOffset="50%">RESTAURANT · OS</textPath></text>
+<circle cx="26" cy="100" r="2.2" fill="#a8d5b5"/><circle cx="174" cy="100" r="2.2" fill="#a8d5b5"/>
+<g transform="translate(66 64) scale(.68)"><path d="M50 6 L67 40 L33 40 Z" fill="#e0e8b8"/><path d="M45.5 46 H30 L19 68 H45.5 Z M54.5 46 H70 L81 68 H54.5 Z" fill="#a8d5b5"/><path d="M45.5 73 H16.5 L6 94 H45.5 Z M54.5 73 H83.5 L94 94 H54.5 Z" fill="#f4f5ef"/></g>
+</svg>

@@ -1,0 +1,93 @@
+---
+import { ArrowUpRight } from 'lucide-react';
+const links: [string, string][] = [['#experience', 'Experience'], ['#watch', 'Watch it work'], ['#floor-plan', 'Floor plan'], ['#service', 'Workflow']];
+---
+<header class="nav-shell" data-nav>
+  <div class="nav-bar">
+    <a class="nav-brand" href="/" aria-label="AscelTable home"><img src="/mark-light.svg" width="30" height="30" alt=""/><span>Ascel<em>Table</em></span></a>
+    <nav class="nav-links" aria-label="Main navigation" data-nav-links>
+      <span class="nav-glide" aria-hidden="true"></span>
+      {links.map(([href, label]) => <a href={href} data-spy={href.slice(1)}>{label}</a>)}
+    </nav>
+    <div class="nav-cta">
+      <a class="nav-text" href="/app/?demo">Live demo</a>
+      <a class="nav-text" href="/sign-in">Sign in</a>
+      <a class="nav-start" href="/sign-up"><span>Get started</span><ArrowUpRight size={15}/></a>
+      <button class="nav-dots" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-sheet" data-nav-toggle><i></i><i></i><i></i></button>
+    </div>
+    <span class="nav-progress" aria-hidden="true"></span>
+  </div>
+  <div class="nav-sheet" id="nav-sheet" data-nav-sheet hidden>
+    <img class="sheet-mark" src="/mark-light.svg" alt="" aria-hidden="true"/>
+    <nav aria-label="Menu">
+      {links.map(([href, label], i) => <a href={href} style={`--i:${i}`}><small>0{i + 1}</small><span>{label}</span><ArrowUpRight size={22}/></a>)}
+      <a href="/app/?demo" style="--i:4"><small>05</small><span>Live demo</span><ArrowUpRight size={22}/></a>
+    </nav>
+    <div class="sheet-foot" style="--i:5">
+      <div class="sheet-actions"><a class="button button-lime" href="/sign-up">Get started free</a><a class="button button-outline" href="/sign-in">Sign in</a></div>
+      <a class="powered" href="https://ascelstack.com" target="_blank" rel="noopener"><img src="/brand/ascelstack-light.svg" width="20" height="20" alt=""/><span>Powered by <b>Ascelstack</b></span></a>
+    </div>
+  </div>
+</header>
+<script>
+  const shell = document.querySelector<HTMLElement>('[data-nav]');
+  if (shell) {
+    const sheet = shell.querySelector<HTMLElement>('[data-nav-sheet]')!;
+    const toggle = shell.querySelector<HTMLButtonElement>('[data-nav-toggle]')!;
+    const links = shell.querySelector<HTMLElement>('[data-nav-links]')!;
+    const glide = links.querySelector<HTMLElement>('.nav-glide')!;
+    // Shrink into a floating bar once the page scrolls, and show reading progress.
+    let ticking = false;
+    const onScroll = () => {
+      ticking = false;
+      const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+      shell.classList.toggle('is-scrolled', y > 24);
+      shell.style.setProperty('--nav-progress', String(max > 0 ? Math.min(1, y / max) : 0));
+    };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    onScroll();
+    // A pill glides under the hovered link, and rests on the section in view.
+    let active: HTMLElement | null = null;
+    const glideTo = (a: HTMLElement | null) => {
+      if (!a) { glide.style.opacity = '0'; return; }
+      glide.style.opacity = '1';
+      glide.style.width = a.offsetWidth + 'px';
+      glide.style.transform = `translateX(${a.offsetLeft}px)`;
+    };
+    links.querySelectorAll<HTMLElement>('a').forEach((a) => a.addEventListener('pointerenter', () => glideTo(a)));
+    links.addEventListener('pointerleave', () => glideTo(active));
+    const spies = [...links.querySelectorAll<HTMLElement>('[data-spy]')];
+    const seen = new Map<string, boolean>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
+      const id = spies.map((a) => a.dataset.spy!).filter((s) => seen.get(s)).pop();
+      active = spies.find((a) => a.dataset.spy === id) ?? null;
+      spies.forEach((a) => a.classList.toggle('on', a === active));
+      if (!links.matches(':hover')) glideTo(active);
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    spies.forEach((a) => { const s = document.getElementById(a.dataset.spy!); if (s) io.observe(s); });
+    // Full-screen menu on phones.
+    const setOpen = (open: boolean) => {
+      const r = toggle.getBoundingClientRect();
+      sheet.style.setProperty('--ox', `${r.left + r.width / 2}px`);
+      sheet.style.setProperty('--oy', `${r.top + r.height / 2}px`);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.documentElement.classList.toggle('nav-locked', open);
+      if (open) { sheet.hidden = false; void sheet.offsetWidth; shell.classList.add('is-open'); }
+      else { shell.classList.remove('is-open'); setTimeout(() => { if (!shell.classList.contains('is-open')) sheet.hidden = true; }, 520); }
+    };
+    toggle.addEventListener('click', () => setOpen(!shell.classList.contains('is-open')));
+    // Unlock scrolling first, then glide to the section.
+    sheet.querySelectorAll<HTMLAnchorElement>('a').forEach((a) => a.addEventListener('click', (e) => {
+      const hash = a.getAttribute('href') ?? '';
+      const target = hash.startsWith('#') ? document.querySelector(hash) : null;
+      setOpen(false);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', hash);
+    }));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && shell.classList.contains('is-open')) { setOpen(false); toggle.focus(); } });
+    matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches) setOpen(false); });
+  }
+</script>

@@ -1,71 +1,65 @@
 ---
 import Shell from '../components/Shell.astro';
-import Brand from '../components/Brand.astro';
+import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 import ServiceStory from '../components/ServiceStory.astro';
+import '../styles/landing.css';
 import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, ChefHat, Play } from 'lucide-react';
 const demo=false;
-const chapters: [number, string, string][] = [[9, 'Three devices', 'One live restaurant'], [15, 'Shift starts', 'Kitchen and waiter sign in'], [29, 'Take the order', 'Seat T3, add dishes'], [57, 'Kitchen', 'Ticket lands, cook, ready'], [75, 'Serve', 'Floor sees food is up'], [85, 'Bill & pay', 'Cashier settles by UPI'], [112, 'Owner', 'Live dashboard']];
+const runtime='2:13';
+const chapters: [number, string, string][] = [[7, 'Three devices', 'One live restaurant'], [13, 'Shift starts', 'Kitchen and waiter sign in'], [26, 'Take the order', 'Seat T3, add dishes'], [58, 'Kitchen', 'Ticket lands, cook, ready'], [77, 'Serve', 'Floor sees food is up'], [87, 'Bill & pay', 'Cashier settles by UPI'], [116, 'Owner', 'Live dashboard']];
 ---
 <Shell title="AscelTable · A better-run dining room" theme="marketing">
-  <header class="site-header"><div class="site-width site-nav"><Brand/><nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#watch">Watch it work</a><a href="#floor-plan">Floor plan</a><a href="#service">Service workflow</a></nav><div class="nav-actions"><a href="/app/?demo">Live demo</a><a href="/sign-in">Sign in</a><a class="button button-dark" href="/sign-up">Get started <ArrowUpRight size={16}/></a></div></div></header>
+  <SiteNav/>
   <main>
     <ServiceStory demo={demo}/>
     <section id="watch" class="watch-section" aria-labelledby="watch-title">
       <div class="site-width">
-        <div class="watch-head">
-          <p class="eyebrow watch-label"><Play size={16}/> Watch a real service · 2 min</p>
+        <div class="watch-head" data-reveal>
+          <p class="eyebrow watch-label"><Play size={16}/> Real service · narrated</p>
           <h2 id="watch-title">From order to payment, <i>on every device.</i></h2>
           <p>A waiter’s phone, the kitchen display and the front desk running the real AscelTable app, side by side. Every change appears on the other screens the moment it happens.</p>
         </div>
-        <figure class="watch-frame">
-          <video id="service-video" playsinline preload="none" poster="/media/service-demo-poster.webp" width="1920" height="1080">
-            <source src="/media/service-demo.mp4" type="video/mp4"/>
-            Your browser can’t play this video. <a href="/media/service-demo.mp4">Download it</a> instead.
+        <figure class="watch-frame" data-reveal>
+          <video id="service-video" playsinline preload="none" poster="/media/service-demo-poster.webp?v=3" width="1920" height="1080">
+            <source src="/media/service-demo.mp4?v=3" type="video/mp4"/>
+            Your browser can’t play this video. <a href="/media/service-demo.mp4?v=3">Download it</a> instead.
           </video>
-          <button class="watch-play" type="button" aria-label="Play the service walkthrough"><span><Play size={34}/></span><b>Play the walkthrough</b><small>2:08 · no sound needed</small></button>
+          <button class="watch-play" type="button" aria-label="Play the service walkthrough"><span><Play size={34}/></span><b>Play the walkthrough</b><small>{runtime} · narrated, turn your sound on</small></button>
         </figure>
-        <ol class="watch-chapters" aria-label="Jump to a moment">
+        <ol class="watch-chapters" data-reveal aria-label="Jump to a moment">
           {chapters.map(([t, label, sub]) => <li><button type="button" data-t={t}><span>{Math.floor(t / 60)}:{String(t % 60).padStart(2, '0')}</span><b>{label}</b><small>{sub}</small></button></li>)}
         </ol>
       </div>
     </section>
     <section id="floor-plan" class="floor-section">
       <div class="site-width">
-        <div class="section-head"><div><p class="eyebrow green-label"><Layers3 size={17}/> The floor plan</p><h2>Your room, <i>live.</i></h2></div><p>Build your floor in 2D and walk it in 3D. See where guests are seated and which tables need attention as service unfolds.</p></div>
-        <div class="product-frame">
+        <div class="section-head" data-reveal><div><p class="eyebrow green-label"><Layers3 size={17}/> The floor plan</p><h2>Your room, <i>live.</i></h2></div><p>Build your floor in 2D and walk it in 3D. See where guests are seated and which tables need attention as service unfolds.</p></div>
+        <div class="product-frame" data-reveal>
           <div class="product-top"><div><img src="/mark.svg" width="28" height="28" alt=""/><strong>Juniper House</strong><span>Demo workspace</span></div><span class="live-pill"><i></i> Live service</span></div>
           <a class="product-shot" href="/app/?demo" aria-label="Open the live demo"><img src="/media/floor-3d.webp" width="2000" height="1250" loading="lazy" alt="AscelTable's Tables screen in 3D view: the Main dining room with twelve tables, coloured by status."/><span class="shot-cta">Open the live demo <ArrowUpRight size={16}/></span></a>
         </div>
       </div>
     </section>
     <section id="service" class="service-section"><div class="site-width">
-      <div class="section-head"><div><p class="eyebrow green-label">The service workflow</p><h2>From scan <i>to serve.</i></h2></div></div>
-      <div class="service-grid">
-        <article><QrCode/><h3>Order at the table</h3><p>Guests scan their table’s QR, customize dishes, and follow the order from their browser.</p></article>
-        <article><ChefHat/><h3>Send tickets to the kitchen</h3><p>The kitchen sees quantities, options and notes, then updates each ticket as it moves through prep.</p></article>
-        <article><UtensilsCrossed/><h3>Keep the floor moving</h3><p>Waiters see assigned tables, service requests and ready orders. Owners can run the entire service from one workspace.</p></article>
+      <div class="section-head" data-reveal><div><p class="eyebrow green-label">The service workflow</p><h2>From scan <i>to serve.</i></h2></div></div>
+      <div class="service-grid" data-stagger>
+        <article data-reveal><QrCode/><h3>Order at the table</h3><p>Guests scan their table’s QR, customize dishes, and follow the order from their browser.</p></article>
+        <article data-reveal><ChefHat/><h3>Send tickets to the kitchen</h3><p>The kitchen sees quantities, options and notes, then updates each ticket as it moves through prep.</p></article>
+        <article data-reveal><UtensilsCrossed/><h3>Keep the floor moving</h3><p>Waiters see assigned tables, service requests and ready orders. Owners can run the entire service from one workspace.</p></article>
       </div>
     </div></section>
   </main>
-  <footer class="site-footer immersive-footer">
-    <img class="footer-image" src="/dining.webp" alt="" width="1700" height="1133" loading="lazy"/>
-    <div class="site-width">
-      <div class="footer-invitation">
-        <h2>Ready for service?</h2>
-        <a class="button button-lime" href="/sign-up">Set up your restaurant <ArrowUpRight size={17}/></a><a class="button button-outline" href="/app/?demo">Explore the demo</a>
-      </div>
-      <div class="footer-links">
-        <Brand/>
-        <nav aria-label="Footer navigation"><a href="#experience">The experience</a><a href="#floor-plan">Dashboard preview</a><a href="/sign-in">Sign in</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
-      </div>
-      <details id="story-assets" class="footer-credits">
-        <summary>3D asset credits</summary>
-        <p><a href="https://polyfork.dev/asset/taverna-waiter-base">Taverna waiter by Polyfork</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Optimized for the web, with a custom tray, pose and animation timing.</p>
-        <p><a href="https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd">Maya locomotion</a> and <a href="https://www.innerscene.com/tools/library/3d-parts/seated-office-figure-79182d38">Seated office figure</a> by Innerscene, adapted from MakeHuman. <a href="https://grab3d.com/models/characters/chef-woman/">Female Chef</a> by Grab3D. <a href="https://polyhaven.com/a/wood_floor">Wood Floor</a> by Dimitrios Savva for Poly Haven. These assets are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
-      </details>
-    </div>
-  </footer>
+  <SiteFooter/>
   <script>
+    // Reveal sections as they scroll into view.
+    const reveals = document.querySelectorAll<HTMLElement>('[data-reveal]');
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('reveal-on');
+      document.querySelectorAll<HTMLElement>('[data-stagger]').forEach((g) => [...g.querySelectorAll<HTMLElement>('[data-reveal]')].forEach((el, i) => el.style.setProperty('--d', i * 110 + 'ms')));
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+      reveals.forEach((el) => io.observe(el));
+    }
     const video = document.getElementById('service-video') as HTMLVideoElement | null;
     const frame = video?.closest('.watch-frame');
     const play = (t?: number) => {

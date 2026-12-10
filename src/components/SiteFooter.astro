@@ -1,0 +1,42 @@
+---
+import { ArrowUpRight } from 'lucide-react';
+const year = new Date().getFullYear();
+const cols: [string, [string, string][]][] = [
+  ['Product', [['#experience', 'The experience'], ['#watch', 'Watch it work'], ['#floor-plan', 'Floor plan'], ['#service', 'Service workflow'], ['/app/?demo', 'Live demo']]],
+  ['Account', [['/sign-up', 'Create a workspace'], ['/sign-in', 'Sign in']]],
+  ['Company', [['https://ascelstack.com', 'Ascelstack'], ['/privacy', 'Privacy'], ['/terms', 'Terms']]],
+];
+---
+<footer class="grand-footer">
+  <img class="footer-image" src="/dining.webp" alt="" width="1700" height="1133" loading="lazy"/>
+  <div class="site-width">
+    <div class="footer-invitation" data-reveal>
+      <p class="eyebrow footer-kicker"><span></span>Open for service</p>
+      <h2>Ready for <i>service?</i></h2>
+      <div class="footer-cta"><a class="button button-lime" href="/sign-up">Set up your restaurant <ArrowUpRight size={17}/></a><a class="button button-outline" href="/app/?demo">Explore the demo</a></div>
+    </div>
+    <div class="footer-grid" data-reveal>
+      <div class="footer-about">
+        <img class="footer-seal" src="/seal-light.svg" width="112" height="112" alt="AscelTable seal"/>
+        <p>The restaurant operating system for the floor, the kitchen and the front desk. Orders, tickets, bills and reports, live on every device.</p>
+      </div>
+      {cols.map(([title, items]) => <nav class="footer-col" aria-label={title}><h3>{title}</h3>{items.map(([href, label]) => <a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{label}</a>)}</nav>)}
+    </div>
+  </div>
+  <div class="footer-word" aria-hidden="true" data-reveal><span>Ascel<em>Table</em></span></div>
+  <div class="site-width footer-base">
+    <img class="footer-watermark" src="/brand/ascelstack-light.svg" alt="" aria-hidden="true"/>
+    <a class="powered powered-lg" href="https://ascelstack.com" target="_blank" rel="noopener">
+      <img src="/brand/ascelstack-light.svg" width="34" height="34" alt=""/>
+      <span><small>Powered by</small><b>Ascelstack</b></span>
+    </a>
+    <p class="footer-legal">© {year} Ascelstack. AscelTable is a product of Ascelstack. All rights reserved.</p>
+  </div>
+  <div class="site-width">
+    <details id="story-assets" class="footer-credits">
+      <summary>3D asset credits</summary>
+      <p><a href="https://polyfork.dev/asset/taverna-waiter-base">Taverna waiter by Polyfork</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Optimized for the web, with a custom tray, pose and animation timing.</p>
+      <p><a href="https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd">Maya locomotion</a> and <a href="https://www.innerscene.com/tools/library/3d-parts/seated-office-figure-79182d38">Seated office figure</a> by Innerscene, adapted from MakeHuman. <a href="https://grab3d.com/models/characters/chef-woman/">Female Chef</a> by Grab3D. <a href="https://polyhaven.com/a/wood_floor">Wood Floor</a> by Dimitrios Savva for Poly Haven. These assets are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+    </details>
+  </div>
+</footer>
