@@ -1,0 +1,150 @@
+---
+// Endless, draggable strip of dish photos, in the style of the AscelStack Projects strip:
+// it drifts sideways on its own, can be dragged, flung, swiped or trackpad-scrolled, and eases
+// to a stop while you point at a dish.
+import { QrCode, ArrowUpRight } from 'lucide-react';
+type Dish = [name: string, slug: string, price: number, diet: 'veg' | 'nonveg', tag: string];
+const dishes: Dish[] = [
+  ['Paneer Tikka', 'paneer-tikka', 260, 'veg', 'Starters'],
+  ['Butter Chicken', 'butter-chicken', 340, 'nonveg', 'Main course'],
+  ['Garlic Naan', 'garlic-naan', 80, 'veg', 'Breads'],
+  ['Masala Chai', 'masala-chai', 40, 'veg', 'Drinks'],
+  ['Chicken Biryani', 'chicken-biryani', 300, 'nonveg', 'Rice'],
+  ['Dal Makhani', 'dal-makhani', 240, 'veg', 'Main course'],
+  ['Veg Spring Roll', 'veg-spring-roll', 180, 'veg', 'Starters'],
+  ['Sweet Lassi', 'sweet-lassi', 90, 'veg', 'Drinks'],
+  ['Mutton Rogan Josh', 'mutton-rogan-josh', 420, 'nonveg', 'Main course'],
+  ['Butter Naan', 'butter-naan', 60, 'veg', 'Breads'],
+  ['Tandoori Chicken', 'tandoori-chicken', 320, 'nonveg', 'Starters'],
+  ['Veg Biryani', 'veg-biryani', 240, 'veg', 'Rice'],
+  ['Fresh Lime Soda', 'fresh-lime-soda', 80, 'veg', 'Drinks'],
+  ['Paneer Butter Masala', 'paneer-butter-masala', 290, 'veg', 'Main course'],
+  ['Chicken 65', 'chicken-65', 280, 'nonveg', 'Starters'],
+  ['Jeera Rice', 'jeera-rice', 160, 'veg', 'Rice'],
+  ['Tandoori Roti', 'tandoori-roti', 30, 'veg', 'Breads'],
+];
+// Two copies make the loop seamless; the second is hidden from assistive tech and the tab order.
+const strip = [...dishes, ...dishes];
+---
+<section id="menu-photos" class="ds-section" aria-labelledby="ds-title">
+  <div class="site-width">
+    <div class="section-head" data-reveal>
+      <div><p class="eyebrow green-label"><QrCode size={17}/> The guest menu</p><h2 id="ds-title">Every dish, <i>in full colour.</i></h2></div>
+      <p>Guests scan the table QR and browse your menu with photos, then order straight to their waiter. Drag the strip, or point at a dish.</p>
+    </div>
+  </div>
+  <div class="ds-show">
+    <div class="ds-strip" data-ds-strip>
+      <div class="ds-track" data-ds-track>
+        {strip.map(([name, slug, price, diet, tag], i) => {
+          const clone = i >= dishes.length;
+          return (
+            <a class="ds-thumb" href="/app/?demo" aria-label={clone ? undefined : `${name}, ₹${price}. Open the live demo`} aria-hidden={clone ? 'true' : undefined} tabindex={clone ? -1 : undefined} draggable="false">
+              <img src={`/menu/${slug}.webp`} alt="" width="480" height="480" loading="lazy" decoding="async" draggable="false"/>
+              <span class={`ds-diet d-${diet}`} aria-hidden="true"></span>
+              <span class="ds-tag"><small>{tag}</small><b>{name}</b><em>₹{price} <ArrowUpRight size={13}/></em></span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+  <p class="ds-credit site-width">Demo dish photos from Wikimedia Commons. <a href="/menu/credits">Photo credits</a></p>
+</section>
+
+<style>
+  .ds-section{--ds-dot:color-mix(in srgb,#1d2b23 26%,transparent);--ds-grid:color-mix(in srgb,#1d2b23 5%,transparent);padding:62px 0 34px;background:#f7f5ec;overflow:hidden}
+  .ds-show{position:relative;margin-top:8px;padding-block:clamp(.5rem,2vw,1.25rem);background-image:linear-gradient(var(--ds-grid) 1px,transparent 1px),linear-gradient(90deg,var(--ds-grid) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)}
+  .ds-strip{position:relative;padding-block:2.4rem;border-block:2px dotted var(--ds-dot);overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .ds-strip.is-dragging{cursor:grabbing}
+  .ds-strip.is-dragging .ds-thumb{pointer-events:none}
+  .ds-track{display:flex;gap:1.4rem;width:max-content;padding-inline:.7rem;will-change:transform}
+  /* No JS: plain CSS loop. */
+  :global(html:not(.ds-js)) .ds-track{animation:ds-marquee 70s linear infinite}
+  @keyframes ds-marquee{to{transform:translateX(-50%)}}
+  .ds-thumb{position:relative;display:block;flex:none;width:clamp(150px,14vw,210px);aspect-ratio:1;border-radius:16px;overflow:hidden;background:#fffefa;border:1px solid #d8dfd5;box-shadow:0 10px 24px -14px #1d2b2366;transform:translateZ(0);transition:transform .55s var(--ease-out,cubic-bezier(.22,1,.36,1)),box-shadow .55s var(--ease-out,cubic-bezier(.22,1,.36,1)),border-color .3s}
+  .ds-thumb:nth-child(odd){margin-top:18px}
+  .ds-thumb img{width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;transition:transform .8s var(--ease-out,cubic-bezier(.22,1,.36,1))}
+  .ds-diet{position:absolute;top:10px;left:10px;width:16px;height:16px;border-radius:4px;border:1.6px solid #3f8a55;background:#fff;box-shadow:0 2px 6px #0003}
+  .ds-diet::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#3f8a55}
+  .ds-diet.d-nonveg{border-color:#a3412b}
+  .ds-diet.d-nonveg::after{inset:auto;left:50%;top:50%;width:0;height:0;border-radius:0;background:none;transform:translate(-50%,-60%);border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #a3412b}
+  .ds-tag{position:absolute;inset:auto 0 0 0;display:grid;gap:1px;padding:2.2rem .8rem .7rem;color:#fff;background:linear-gradient(to top,#0f1d16e6,#0f1d1600);opacity:0;transform:translateY(8px);transition:opacity .35s,transform .45s var(--ease-out,cubic-bezier(.22,1,.36,1))}
+  .ds-tag small{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#c6e0ae}
+  .ds-tag b{font-size:.92rem;line-height:1.2}
+  .ds-tag em{display:flex;align-items:center;gap:3px;font-style:normal;font-weight:700;font-size:.8rem;color:#e6efdc}
+  .ds-thumb:hover,.ds-thumb:focus-visible{z-index:2;transform:translateY(-10px) scale(1.16);border-color:#9fc08f;box-shadow:0 28px 48px -18px #1d2b238c}
+  .ds-thumb:hover img,.ds-thumb:focus-visible img{transform:scale(1.07)}
+  .ds-thumb:hover .ds-tag,.ds-thumb:focus-visible .ds-tag{opacity:1;transform:none}
+  .ds-thumb:active{transform:translateY(-5px) scale(1.1);transition-duration:.15s}
+  .ds-thumb:focus-visible{outline:3px solid #4e8a63;outline-offset:3px}
+  .ds-credit{margin-top:18px;font-size:.76rem;color:#6a786c}.ds-credit a{color:#3d5e3e;font-weight:600;text-decoration:underline}
+  @media(max-width:630px){.ds-section{padding:45px 0 28px}.ds-strip{padding-block:1.8rem}.ds-thumb{width:136px}.ds-thumb:nth-child(odd){margin-top:12px}.ds-tag{opacity:1;transform:none;padding:1.8rem .6rem .55rem}.ds-tag small{display:none}}
+  @media(prefers-reduced-motion:reduce){:global(html:not(.ds-js)) .ds-track{animation:none}.ds-thumb,.ds-thumb img{transition:none}}
+</style>
+
+<script>
+  // Endless auto-scroll that can also be dragged, flung, swiped or trackpad-scrolled.
+  const strip = document.querySelector<HTMLElement>('[data-ds-strip]');
+  const track = document.querySelector<HTMLElement>('[data-ds-track]');
+  if (strip && track) {
+    document.documentElement.classList.add('ds-js');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const AUTO = reduced ? 0 : 34; // px per second, leftwards
+    let half = track.scrollWidth / 2;
+    let x = 0, vel = -AUTO, target = -AUTO;
+    let dragging = false, moved = 0, lastX = 0, lastT = 0, dragVel = 0, hovering = false, resume = 0;
+    const wrap = () => { if (half > 0) x = ((x % half) + half) % half - half; };
+    const render = () => { track.style.transform = `translate3d(${x}px,0,0)`; };
+    const holdThenResume = (ms: number) => { clearTimeout(resume); target = 0; resume = window.setTimeout(() => { if (!hovering && !dragging) target = -AUTO; }, ms); };
+    new ResizeObserver(() => { half = track.scrollWidth / 2; wrap(); render(); }).observe(track);
+    let visible = true;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(strip);
+    let prev = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      if (!dragging && visible && !document.hidden) {
+        vel += (target - vel) * Math.min(1, dt * 2.2); // ease towards the target speed
+        x += vel * dt; wrap(); render();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    strip.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      dragging = true; moved = 0; lastX = e.clientX; lastT = performance.now(); dragVel = 0; clearTimeout(resume);
+    });
+    addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, now = performance.now(), dt = Math.max(1, now - lastT) / 1000;
+      lastX = e.clientX; lastT = now; moved += Math.abs(dx);
+      if (moved > 6) strip.classList.add('is-dragging');
+      dragVel = dragVel * 0.6 + (dx / dt) * 0.4;
+      x += dx; wrap(); render();
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false; strip.classList.remove('is-dragging');
+      vel = Math.max(-2400, Math.min(2400, dragVel)); // fling
+      holdThenResume(1400);
+    };
+    addEventListener('pointerup', endDrag);
+    addEventListener('pointercancel', endDrag);
+    // A drag is not a click on whichever dish it ended over.
+    strip.addEventListener('click', (e) => { if (moved > 6) { e.preventDefault(); e.stopImmediatePropagation(); moved = 0; } }, true);
+    strip.addEventListener('dragstart', (e) => e.preventDefault());
+    // Sideways trackpad or shift+wheel moves the strip; vertical wheel still scrolls the page.
+    strip.addEventListener('wheel', (e) => {
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (!dx) return;
+      e.preventDefault(); x -= dx; vel = 0; wrap(); render(); holdThenResume(1400);
+    }, { passive: false });
+    // Ease to a stop while pointing at (or tabbing through) a dish.
+    strip.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; hovering = true; clearTimeout(resume); target = 0; });
+    strip.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; hovering = false; if (!dragging) target = -AUTO; });
+    strip.addEventListener('focusin', () => (target = 0));
+    strip.addEventListener('focusout', () => (target = -AUTO));
+  }
+</script>

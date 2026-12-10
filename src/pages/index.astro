@@ -3,6 +3,7 @@ import Shell from '../components/Shell.astro';
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import ServiceStory from '../components/ServiceStory.astro';
+import DishStrip from '../components/DishStrip.astro';
 import '../styles/landing.css';
 import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, ChefHat, Play } from 'lucide-react';
 const demo=false;
@@ -18,10 +19,10 @@ const chapters: [number, string, string][] = [[7, 'Four devices', 'One live rest
         <div class="watch-head" data-reveal>
           <p class="eyebrow watch-label"><Play size={16}/> Real service · narrated</p>
           <h2 id="watch-title">From order to payment, <i>on every device.</i></h2>
-          <p>A waiter’s phone, the kitchen display and the front desk running the real AscelTable app, side by side. Every change appears on the other screens the moment it happens.</p>
+          <p>The guest’s phone, the waiter’s phone, the kitchen display and the front desk, all running the real AscelTable app side by side. Every change appears on the other screens the moment it happens.</p>
         </div>
         <figure class="watch-frame" data-reveal>
-          <video id="service-video" playsinline preload="none" poster="/media/service-demo-poster.webp?v=3" width="1920" height="1080">
+          <video id="service-video" playsinline preload="none" poster="/media/service-demo-poster.webp?v=4" width="1920" height="1080">
             <source src="/media/service-demo.mp4?v=5" type="video/mp4"/>
             Your browser can’t play this video. <a href="/media/service-demo.mp4?v=5">Download it</a> instead.
           </video>
@@ -41,6 +42,7 @@ const chapters: [number, string, string][] = [[7, 'Four devices', 'One live rest
         </div>
       </div>
     </section>
+    <DishStrip/>
     <section id="service" class="service-section"><div class="site-width">
       <div class="section-head" data-reveal><div><p class="eyebrow green-label">The service workflow</p><h2>From scan <i>to serve.</i></h2></div></div>
       <div class="service-grid" data-stagger>
