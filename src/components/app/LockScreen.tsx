@@ -56,7 +56,7 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
     <main className="lock-main">
       <section className="lock-people">
         <h1>Who’s on shift?</h1>
-        {owner.me && !session.owner && <div className="alert warn" role="status"><Info size={16} /><span><b>{owner.me.user.email} has no access to {restaurant?.name}.</b> This device belongs to another restaurant. Switch to run your own restaurant here.</span><span className="spacer" />
+        {owner.me && !session.owner && !owner.me.staff?.some((a) => a.restaurant_id === restaurant?.id) && <div className="alert warn" role="status"><Info size={16} /><span><b>{owner.me.user.email} has no access to {restaurant?.name}.</b> This device belongs to another restaurant. Switch to run your own restaurant here.</span><span className="spacer" />
           <button className="btn btn-primary btn-sm" onClick={() => { if (confirm(`Remove ${restaurant?.name ?? 'this restaurant'} from this device? Unsynced changes on it will be lost.`)) onReset(); }}>Switch restaurant</button>
           <button className="btn btn-soft btn-sm" onClick={() => owner.clerk?.signOut({ redirectUrl: '/app' })}>Sign out</button></div>}
         {visible.length ? <div className="people-grid">

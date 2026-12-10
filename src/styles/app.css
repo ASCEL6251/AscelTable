@@ -522,3 +522,11 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .actor-row{display:flex;align-items:center;gap:4px}.actor-row .actor{flex:1;min-width:0}.signout-btn{flex:none;color:var(--muted)}.signout-btn:hover{color:#b3412f;background:#fbeee9}
 @media (max-width:900px){.tb-word,.tb-sep,.tb-ws-text small{display:none}}
 @media (max-width:640px){.tb-ws{display:none}.tb-view{display:block}}
+
+/* welcome: signed-in choices */
+.choice-group{display:grid;gap:8px}.choice-title{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.choice-wrap{display:grid;border-radius:10px}.choice-wrap.open{background:var(--surface);border:1px solid var(--lf-moss,var(--green));box-shadow:0 0 0 3px #385d481f}
+.choice-wrap.open .choice{border-color:transparent;box-shadow:none}
+.choice-pass{display:grid;gap:10px;padding:4px 14px 14px}.choice-pass .btn{justify-self:start}
+.welcome .notice{padding:12px 14px;border-radius:10px;background:var(--green-soft);color:var(--ink-2);font-size:.9rem;line-height:1.5}
+.welcome-foot{display:flex;gap:16px;flex-wrap:wrap}

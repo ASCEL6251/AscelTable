@@ -3,7 +3,7 @@ import { api, ApiError, isDemo, saveDevice, savedDevice } from '../../client/api
 import { enterDemo, wantsDemo } from '../../client/demo';
 import { loadClerk, type ClerkLike } from '../../client/clerk';
 import { deleteDatabase, useDatabase } from '../../client/db';
-import { getSession, rememberedProfile, rememberedStaff, setDevice, setOwner, signInStaff, useSession } from '../../client/session';
+import { getSession, lock, rememberedProfile, rememberedStaff, setDevice, setOwner, signInStaff, useSession } from '../../client/session';
 import { loadState, getState, seedSequences, useData } from '../../client/store';
 import { startSync, stopSync, syncNow, useSync } from '../../client/sync';
 import type { DeviceSession, Me } from '../../lib/types';
@@ -106,7 +106,22 @@ export default function App() {
   }, []);
   useEffect(() => { const on = () => void unpair(); addEventListener('asceltable:unpair', on); return () => removeEventListener('asceltable:unpair', on); }, [unpair]);
 
+  // "Restaurant & staff" sign-in from a device already set up: offer staff sign-in instead of opening the workspace.
+  const [staffSwitch, setStaffSwitch] = useState(() => new URLSearchParams(location.search).has('staff'));
+  const switchDevice = useCallback(async (d: DeviceSession) => {
+    const old = savedDevice();
+    if (old && old.restaurant_id !== d.restaurant_id) { stopSync(); await deleteDatabase(old.restaurant_id); }
+    else if (old) stopSync();
+    history.replaceState(null, '', '/app');
+    lock();
+    setStaffSwitch(false);
+    await enterDevice(d);
+  }, [enterDevice]);
+
   if (boot.phase === 'loading') return <Splash />;
+  if (staffSwitch && session.device && !isDemo()) return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={switchDevice}
+    notice={`This device is set up for ${session.device.restaurant_name}. Signing in here switches it to the restaurant you sign in to.`}
+    onCancel={() => { history.replaceState(null, '', '/app'); setStaffSwitch(false); }} /><Toasts /></>;
   if (boot.phase === 'welcome' || !session.device) return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={enterDevice} /><Toasts /></>;
 
   if (sync.fatal === 'unpaired') return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={async (d) => { await unpair(); await enterDevice(d); }} notice={sync.problem ?? 'This device needs to be paired again.'} onReset={unpair} /><Toasts /></>;

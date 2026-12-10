@@ -16,7 +16,7 @@ function message(e: unknown, fallback = 'Something went wrong. Try again.') {
   const err = (e as any)?.errors?.[0];
   const code: string = err?.code ?? '';
   const known: Record<string, string> = {
-    form_identifier_not_found: 'No account uses that email. Create an owner account first.',
+    form_identifier_not_found: 'No account uses that email. Create an account first.',
     form_password_incorrect: 'That password is wrong. Try again or reset it.',
     form_code_incorrect: 'That code is wrong. Check the email and try again.',
     verification_expired: 'That code has expired. Send a new one.',
@@ -70,7 +70,7 @@ export function mountAuth(el: HTMLElement, clerk: Clerk, mode: Mode, redirect: s
 
   const signInStart = () => {
     stage = 'first';
-    card(`<h2>Sign in to AscelTable</h2><p class="af-sub">Owner and manager accounts</p>${googleButton}
+    card(`<h2>Sign in to AscelTable</h2><p class="af-sub">Owners, managers and staff</p>${googleButton}
       <form novalidate>
         ${field('email', 'Email address', 'email', `autocomplete="username" required maxlength="200" value="${esc(ctx.email)}" placeholder="you@restaurant.com"`)}
         <label class="af-field"><span>Password <a href="#" class="af-link" data-forgot>Forgot password?</a></span><input name="password" type="password" autocomplete="current-password" maxlength="128" /></label>
@@ -78,7 +78,7 @@ export function mountAuth(el: HTMLElement, clerk: Clerk, mode: Mode, redirect: s
         <button class="af-primary" type="submit">Sign in</button>
         <button class="af-secondary" type="button" data-code>Email me a sign-in code</button>
       </form>
-      <p class="af-foot">New to AscelTable? <a href="/sign-up?redirect_url=${encodeURIComponent(redirect)}">Create an owner account</a></p>`);
+      <p class="af-foot">New to AscelTable? <a href="/sign-up?redirect_url=${encodeURIComponent(redirect)}">Create an account</a></p>`);
     withGoogle();
     const email = () => (el.querySelector<HTMLInputElement>('input[name=email]')!.value || '').trim();
     on('[data-forgot]', () => { ctx.email = email(); resetStart(); });
@@ -163,7 +163,7 @@ export function mountAuth(el: HTMLElement, clerk: Clerk, mode: Mode, redirect: s
   // ---------------------------------------------------------------- sign up
 
   const signUpStart = () => {
-    card(`<h2>Create your owner account</h2><p class="af-sub">Set up your restaurant in about three minutes.</p>${googleButton}
+    card(`<h2>Create your account</h2><p class="af-sub">Staff: use the email your owner added. Owners: set up your restaurant next.</p>${googleButton}
       <form novalidate>
         <div class="af-row">${field('first', 'First name', 'text', 'autocomplete="given-name" maxlength="60"')}${field('last', 'Last name', 'text', 'autocomplete="family-name" maxlength="60"')}</div>
         ${field('email', 'Email address', 'email', `autocomplete="email" required maxlength="200" value="${esc(ctx.email)}" placeholder="you@restaurant.com"`)}

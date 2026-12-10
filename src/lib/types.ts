@@ -59,5 +59,6 @@ export interface Settings {
   lockAfterMinutes: number;
 }
 
-export interface Me { user: { id: string; email: string; name: string }; memberships: { restaurant_id: string; name: string; slug: string; role: 'owner' | 'manager'; onboarded: boolean; status: string }[] }
+export interface Me { user: { id: string; email: string; name: string }; memberships: { restaurant_id: string; name: string; slug: string; role: 'owner' | 'manager'; onboarded: boolean; status: string }[]; staff?: StaffAccess[] }
+export interface StaffAccess { restaurant_id: string; restaurant_name: string; staff_id: string; staff_name: string; role: StaffRole }
 export interface DeviceSession { token: string; id: string; restaurant_id: string; name: string; mode: DeviceMode; series: string; restaurant_name: string; billSeq?: number; kotSeq?: number; orderSeq?: number }

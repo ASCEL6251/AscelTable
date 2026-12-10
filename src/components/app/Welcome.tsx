@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Building2, KeyRound, LogIn, Mail, Plus, ShieldCheck, Smartphone, Store, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, ChefHat, KeyRound, LogIn, Mail, Plus, ShieldCheck, Smartphone, Store, UserPlus } from 'lucide-react';
 import { api } from '../../client/api';
 import { rememberStaff, saveStaffToken, signInStaff } from '../../client/session';
 import { staffLogin } from '../../client/staffAccess';
 import type { ClerkLike } from '../../client/clerk';
-import type { DeviceSession, Me } from '../../lib/types';
+import type { DeviceSession, Me, StaffAccess } from '../../lib/types';
+import { roleLabels } from '../../lib/settings';
 import { Btn, cx, Field, toast, useAction } from './ui';
 
-export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { clerk: ClerkLike | null; me: Me | null; refreshMe: () => Promise<Me | null>; onDevice: (d: DeviceSession) => Promise<void>; notice?: string; onReset?: () => void }) {
+export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCancel }: { clerk: ClerkLike | null; me: Me | null; refreshMe: () => Promise<Me | null>; onDevice: (d: DeviceSession) => Promise<void>; notice?: string; onReset?: () => void; onCancel?: () => void }) {
   const params = new URLSearchParams(location.search);
   const [code, setCode] = useState(params.get('code') ?? '');
   const [name, setName] = useState('');
@@ -15,6 +16,8 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
   const [tab, setTab] = useState<'owner' | 'staff'>(params.has('staff') || params.has('code') ? 'staff' : 'owner');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [picked, setPicked] = useState<StaffAccess | null>(null);
+  const [showShared, setShowShared] = useState(params.has('staff'));
   const [busy, run] = useAction();
   const signedIn = !!clerk?.user;
 
@@ -26,8 +29,8 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
     await onDevice(device);
     toast(`Paired with ${device.restaurant_name}`);
   });
-  const loginStaff = () => run(async () => {
-    const { device, staff } = await staffLogin(email.trim(), password);
+  const loginStaff = (asEmail = email.trim()) => run(async () => {
+    const { device, staff } = await staffLogin(asEmail, password);
     history.replaceState(null, '', '/app');
     // Saved before switching devices: switching may reload the page.
     if (staff) { saveStaffToken(staff.id, { token: staff.token, expires_at: staff.expires_at }); rememberStaff(staff); }
@@ -65,33 +68,56 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
 
       {signedIn && me ? <section className="welcome-section">
         <h1>Hello{me.user.name ? ', ' + me.user.name.split(' ')[0] : ''}</h1>
-        <p className="lede">Choose the restaurant to run on this device.</p>
-        <div className="choice-list">
+        <p className="lede">Choose where to work on this device.</p>
+        {!!me.memberships.length && <div className="choice-group"><h2 className="choice-title">Your restaurants</h2><div className="choice-list">
           {me.memberships.map((m) => <button key={m.restaurant_id} className="choice" disabled={busy} onClick={() => useHere(m.restaurant_id)}>
             <Building2 size={20} /><span><strong>{m.name}</strong><small>{m.role === 'owner' ? 'Owner' : 'Manager'}{m.onboarded ? '' : ' · setup not finished'}</small></span><ArrowRight size={18} />
           </button>)}
-        </div>
-        {(creating || !me.memberships.length) ? <form className="create-form" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-          <h2>{me.memberships.length ? 'Add another restaurant' : 'Set up your restaurant'}</h2>
-          <Field label="Restaurant name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Juniper House" maxLength={120} required autoFocus /></Field>
+        </div></div>}
+        {!!me.staff?.length && <div className="choice-group"><h2 className="choice-title">Where you work</h2><div className="choice-list">
+          {me.staff.map((a) => <div key={a.staff_id} className={cx('choice-wrap', picked?.staff_id === a.staff_id && 'open')}>
+            <button className="choice" disabled={busy} onClick={() => { setPicked(picked?.staff_id === a.staff_id ? null : a); setPassword(''); }}>
+              {a.role === 'kitchen' ? <ChefHat size={20} /> : <Store size={20} />}<span><strong>{a.restaurant_name}</strong><small>{a.staff_name} · {roleLabels[a.role]}</small></span><ArrowRight size={18} />
+            </button>
+            {picked?.staff_id === a.staff_id && <form className="choice-pass" onSubmit={(e) => { e.preventDefault(); void loginStaff(me.user.email); }}>
+              <Field label={`Password for ${a.restaurant_name}`} hint="The password the owner set for you."><input type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={128} /></Field>
+              <Btn variant="primary" type="submit" busy={busy} disabled={!password}><LogIn size={16} /> Open {roleLabels[a.role].toLowerCase()} screens</Btn>
+            </form>}
+          </div>)}
+        </div></div>}
+        {!me.memberships.length && !me.staff?.length && <div className="notice">
+          <b>No restaurant has given {me.user.email} access yet.</b> Ask the owner to add this email under <b>Staff → Own sign-in</b>, then reload this page. Starting your own restaurant? Create it below.
+        </div>}
+        {(creating || (!me.memberships.length && !me.staff?.length)) ? <form className="create-form" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+          <h2>{me.memberships.length ? 'Add another restaurant' : 'Set up your own restaurant'}</h2>
+          <Field label="Restaurant name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Juniper House" maxLength={120} required /></Field>
           <Btn variant="primary" size="lg" type="submit" busy={busy} disabled={name.trim().length < 2}>Create workspace <ArrowRight size={18} /></Btn>
-          <p className="fine">Free while we pilot. You can invite staff and add devices in the next steps.</p>
-        </form> : <Btn variant="ghost" onClick={() => setCreating(true)}><Plus size={16} /> Add another restaurant</Btn>}
-        <button className="link small" onClick={() => clerk?.signOut({ redirectUrl: '/app' })}>Sign out of {me.user.email}</button>
+        </form> : <Btn variant="ghost" onClick={() => setCreating(true)}><Plus size={16} /> Add a restaurant you own</Btn>}
+        {showShared ? <div className="pair-box"><h2><KeyRound size={18} /> Restaurant or staff password</h2>
+          <form className="staff-login" onSubmit={(e) => { e.preventDefault(); void loginStaff(); }}>
+            <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@restaurant.com" required maxLength={200} /></Field>
+            <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={128} /></Field>
+            <Btn variant="primary" size="lg" type="submit" busy={busy} disabled={!email.includes('@') || !password}><Mail size={18} /> Sign in</Btn>
+          </form></div>
+          : <button className="link small" onClick={() => setShowShared(true)}>Use a restaurant or staff password instead</button>}
+        <div className="welcome-foot">
+          {onCancel && <button className="link small" onClick={onCancel}>Back to this device’s restaurant</button>}
+          <button className="link small" onClick={() => clerk?.signOut({ redirectUrl: '/app' })}>Sign out of {me.user.email}</button>
+        </div>
       </section> : <section className="welcome-section">
         <h1>Run your restaurant, <i>even offline.</i></h1>
         <div className="sign-tabs" role="tablist">
-          <button role="tab" aria-selected={tab === 'owner'} className={cx(tab === 'owner' && 'on')} onClick={() => setTab('owner')}><ShieldCheck size={16} /> Owner</button>
+          <button role="tab" aria-selected={tab === 'owner'} className={cx(tab === 'owner' && 'on')} onClick={() => setTab('owner')}><ShieldCheck size={16} /> Account</button>
           <button role="tab" aria-selected={tab === 'staff'} className={cx(tab === 'staff' && 'on')} onClick={() => setTab('staff')}><Store size={16} /> Restaurant &amp; staff</button>
         </div>
         {tab === 'owner' ? <>
-          <p className="lede">The owner account controls the menu, staff, devices, reports and subscription.</p>
+          <p className="lede">Owners, managers and staff sign in here. New? Create an account with the email your owner gave you, or start your own restaurant.</p>
           <div className="welcome-actions">
-            <a className="btn btn-primary btn-lg" href="/sign-up?redirect_url=/app"><UserPlus size={18} /> Create owner account</a>
-            <a className="btn btn-soft btn-lg" href="/sign-in?redirect_url=/app"><LogIn size={18} /> Owner sign in</a>
+            <a className="btn btn-primary btn-lg" href="/sign-up?redirect_url=/app"><UserPlus size={18} /> Create account</a>
+            <a className="btn btn-soft btn-lg" href="/sign-in?redirect_url=/app"><LogIn size={18} /> Sign in</a>
           </div>
         </> : <>
-          <p className="lede">Use the restaurant sign-in or your own staff sign-in from the owner. You only see the screens for your role.</p>
+          <p className="lede">Staff can also <a href="/sign-in?redirect_url=/app">sign in with Google or email</a> using the address the owner added. Or use the restaurant or staff password below.</p>
           <form className="staff-login" onSubmit={(e) => { e.preventDefault(); void loginStaff(); }}>
             <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@restaurant.com" required maxLength={200} /></Field>
             <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={128} /></Field>
@@ -106,6 +132,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
             </form>
           </div>
         </>}
+        {onCancel && <button className="link small" onClick={onCancel}>Back to this device’s restaurant</button>}
         {!clerk && !navigator.onLine && <p className="fine">You are offline. Signing in needs a connection; a signed-in device keeps working offline.</p>}
       </section>}
     </main>

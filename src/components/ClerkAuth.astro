@@ -12,7 +12,7 @@ const { mode } = Astro.props;
       <div class="auth-art-copy">
         <p class="auth-kicker"><i></i>Restaurant operations, in sync</p>
         {mode === 'in' ? <h1>Welcome back.<em>Service is waiting.</em></h1> : <h1>Every table.<em>In service.</em></h1>}
-        <p class="auth-art-lede">{mode === 'in' ? 'Sign in to run your floor, kitchen and billing from one place.' : 'Create your owner account and set up your restaurant in about three minutes.'}</p>
+        <p class="auth-art-lede">{mode === 'in' ? 'Sign in to run your floor, kitchen and billing from one place.' : 'Owners set up a restaurant in minutes. Staff join with the email their owner added and go straight to their screens.'}</p>
         <ul class="auth-points">
           <li>Orders, kitchen tickets and bills stay in step</li>
           <li>Keeps working offline, syncs when you are back</li>
@@ -24,7 +24,7 @@ const { mode } = Astro.props;
     <section class="auth-box">
       <a href="/" class="brand-row auth-brand"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
       {mode === 'in' && <nav class="sign-tabs auth-tabs" aria-label="Who is signing in">
-        <a class="on" aria-current="page" href="/sign-in?redirect_url=/app">Owner</a>
+        <a class="on" aria-current="page" href="/sign-in?redirect_url=/app">Account</a>
         <a href="/app?staff">Restaurant &amp; staff</a>
       </nav>}
       <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading…</p></div>

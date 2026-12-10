@@ -103,7 +103,11 @@ route('GET', '/health', async () => json({ ok: true, at: new Date().toISOString(
 
 route('GET', '/me', async (c) => {
   const user = await requireClerk(c);
-  return json({ user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified }, memberships: await memberships(c.env, user, true) });
+  const [list, staff] = await Promise.all([
+    memberships(c.env, user, true),
+    user.emailVerified && user.email ? rpc<unknown[]>(c.env, 'app_staff_access', { p_email: user.email }) : Promise.resolve([]),
+  ]);
+  return json({ user: { id: user.id, email: user.email, name: user.name, emailVerified: user.emailVerified }, memberships: list, staff });
 });
 
 route('POST', '/restaurants', async (c) => {
