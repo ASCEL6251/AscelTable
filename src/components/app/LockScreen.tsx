@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChefHat, Delete, Info, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
+import { ArrowLeft, ChefHat, Delete, Info, KeyRound, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
 import { actAsOwner, signInKitchen, unlockStaff, useSession } from '../../client/session';
 import { live, settingsOf, sortBy, useData } from '../../client/store';
 import { useSync } from '../../client/sync';
@@ -53,9 +53,9 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
       <div className="brand-row"><img src="/mark.svg" width="30" height="30" alt="" /><span>{restaurant?.name}</span></div>
       <span className={cx('net-pill', sync.network === 'offline' && 'off')}>{sync.network === 'offline' ? <><WifiOff size={14} /> Offline — working locally</> : <><i /> {session.device?.name}</>}</span>
     </header>
-    <main className="lock-main">
+    <main className={cx('lock-main', picked && 'has-pick')}>
       <section className="lock-people">
-        <h1>Who’s on shift?</h1>
+        <div className="lock-title"><h1>Who’s on shift?</h1><p className="muted">Tap your name, then enter your 4-digit PIN.</p></div>
         {owner.me && !session.owner && !owner.me.staff?.some((a) => a.restaurant_id === restaurant?.id) && <div className="alert warn" role="status"><Info size={16} /><span><b>{owner.me.user.email} has no access to {restaurant?.name}.</b> This device belongs to another restaurant. Switch to run your own restaurant here.</span><span className="spacer" />
           <button className="btn btn-primary btn-sm" onClick={() => { if (confirm(`Remove ${restaurant?.name ?? 'this restaurant'} from this device? Unsynced changes on it will be lost.`)) onReset(); }}>Switch restaurant</button>
           <button className="btn btn-soft btn-sm" onClick={() => owner.clerk?.signOut({ redirectUrl: '/app' })}>Sign out</button></div>}
@@ -71,8 +71,10 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
             : !owner.me && <a className="btn btn-soft" href="/sign-in?redirect_url=/app"><LogIn size={16} /> Owner sign in</a>}
         </div>
       </section>
-      {picked && <section className="pinpad" aria-label={`PIN for ${picked.name}`}>
-        <p>Enter PIN for <b>{picked.name}</b></p>
+      {picked ? <section className="pinpad" aria-label={`PIN for ${picked.name}`}>
+        <button className="pinpad-back" onClick={() => { setPicked(null); setPin(''); setError(''); }} aria-label="Choose someone else"><ArrowLeft size={18} /></button>
+        <span className="avatar pinpad-avatar" style={{ background: picked.color }}>{initials(picked.name)}</span>
+        <p className="pinpad-name"><b>{picked.name}</b><small>{roleLabels[picked.role]}</small></p>
         <div className={cx('pin-dots', error && 'shake')}>{Array.from({ length: Math.max(4, pinLength(picked)) }, (_, i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
         <p className="pin-error" role="alert">{error}</p>
         <div className="keys">
@@ -81,6 +83,10 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
           <button onClick={() => void press('0')}>0</button>
           <button className="key-muted" aria-label="Delete" onClick={() => setPin((p) => p.slice(0, -1))}><Delete size={20} /></button>
         </div>
+      </section> : <section className="pinpad pinpad-idle" aria-hidden="true">
+        <span className="pinpad-lock"><KeyRound size={26} /></span>
+        <p className="pinpad-name"><b>Locked</b><small>Choose your name to unlock</small></p>
+        <div className="pin-dots">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>
       </section>}
     </main>
     <footer className="lock-foot"><button className="link small" onClick={() => { if (confirm('Remove this device from the restaurant? Unsynced changes on it will be lost.')) onReset(); }}>Unpair this device</button>{owner.me && <span className="muted small">Signed in as {owner.me.user.email}</span>}</footer>

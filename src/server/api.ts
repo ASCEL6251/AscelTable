@@ -7,7 +7,7 @@ import {
   requireMember, verifyClerk, verifyDevice, type ClerkUser, type DeviceAuth,
 } from './auth';
 import { authorize, entityList, validateRow, type Actor, type Rejection } from './authorize';
-import { checkPassword, hashPassword, issueStaffToken, passwordProblem, pinMac, sameText, verifyStaffToken } from './staffauth';
+import { checkPassword, hashPassword, issueStaffToken, STAFF_KEEP_HOURS, passwordProblem, pinMac, sameText, verifyStaffToken } from './staffauth';
 import { normalizeSettings } from '../lib/settings';
 import { checkTarget, newQrCode } from '../lib/qr';
 import type { ActorRole, Entity, Settings, StaffRole } from '../lib/types';
@@ -191,7 +191,7 @@ const email = z.string().trim().toLowerCase().email().max(200);
 
 route('POST', '/staff-login', async (c) => {
   await limit(c.env.RL_AUTH, 'login:' + c.ip, 'Too many attempts. Wait a minute and try again.');
-  const input = await body(c, z.object({ email, password: z.string().min(1).max(128) }), 4_000);
+  const input = await body(c, z.object({ email, password: z.string().min(1).max(128), remember: z.boolean().optional() }), 4_000);
   const store = cache(c.env);
   if (await store.hit('login:' + input.email, 3600) > 30) throw new Fault(429, 'Too many attempts for this login. Try again in an hour.', 'rate_limited');
   const login = await rpc<{
@@ -218,7 +218,7 @@ route('POST', '/staff-login', async (c) => {
     ? { token: bearer(c.request)!, ...existing, billSeq: 0 }
     : await issueDevice(c.env, login.restaurant_id, name, mode, 'login:' + login.id, login.restaurant_name);
   const staff = login.kind === 'staff' && login.staff_id
-    ? { id: login.staff_id, name: login.staff_name, role: login.staff_role, color: login.staff_color, ...(await issueStaffToken(c.env, login.restaurant_id, device.id, login.staff_id)) }
+    ? { id: login.staff_id, name: login.staff_name, role: login.staff_role, color: login.staff_color, ...(await issueStaffToken(c.env, login.restaurant_id, device.id, login.staff_id, input.remember ? STAFF_KEEP_HOURS : undefined)) }
     : null;
   c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'info', p_kind: 'staff_login', p_restaurant: login.restaurant_id, p_detail: { kind: login.kind, staff_id: login.staff_id, device_id: device.id } }).catch(() => undefined));
   if (!existing) notify(c, login.restaurant_id, 0, 'pair', ['device']);
@@ -233,7 +233,7 @@ route('POST', '/staff/unlock', async (c) => {
   const staff = ctx.staff[input.staff_id];
   if (!staff || !staff.active || staff.deleted) throw new Fault(403, 'This staff profile is not active.', 'staff_inactive');
   const saved = await rpc<{ pin_mac: string; locked: boolean } | null>(c.env, 'app_pin_get', { p_restaurant: device.restaurant_id, p_staff: input.staff_id });
-  if (!saved) throw new Fault(409, 'Your PIN needs to be set again. Ask the owner to set it in Staff.', 'pin_not_set');
+  if (!saved) throw new Fault(409, 'No PIN is set for you yet. Ask the owner to tap Set PIN next to your name in Staff.', 'pin_not_set');
   if (saved.locked) throw new Fault(429, 'Too many wrong PINs. Wait 5 minutes.', 'locked');
   const ok = sameText(saved.pin_mac, await pinMac(c.env, input.staff_id, input.pin));
   await rpc(c.env, 'app_pin_mark', { p_staff: input.staff_id, p_ok: ok });
@@ -250,7 +250,11 @@ async function requireStaffAdmin(c: Ctx) {
 
 route('GET', '/restaurants/:rid/logins', async (c) => {
   const { m } = await requireStaffAdmin(c);
-  return json({ logins: await rpc(c.env, 'app_login_list', { p_restaurant: m.restaurant_id }) });
+  const [logins, pins] = await Promise.all([
+    rpc(c.env, 'app_login_list', { p_restaurant: m.restaurant_id }),
+    rpc<string[]>(c.env, 'app_pin_status', { p_restaurant: m.restaurant_id }),
+  ]);
+  return json({ logins, pins });
 });
 
 route('PUT', '/restaurants/:rid/logins', async (c) => {

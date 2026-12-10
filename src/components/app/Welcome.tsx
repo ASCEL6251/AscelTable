@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Building2, ChefHat, KeyRound, LogIn, Mail, Plus, ShieldCheck, Smartphone, Store, UserPlus } from 'lucide-react';
 import { api } from '../../client/api';
-import { rememberStaff, saveStaffToken, signInStaff } from '../../client/session';
+import { keepStaff, rememberStaff, saveStaffToken, signInStaff } from '../../client/session';
 import { staffLogin } from '../../client/staffAccess';
 import type { ClerkLike } from '../../client/clerk';
 import type { DeviceSession, Me, StaffAccess } from '../../lib/types';
@@ -17,6 +17,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [picked, setPicked] = useState<StaffAccess | null>(null);
+  const [keep, setKeep] = useState(true);
   const [showShared, setShowShared] = useState(params.has('staff'));
   const [busy, run] = useAction();
   const signedIn = !!clerk?.user;
@@ -30,12 +31,12 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
     toast(`Paired with ${device.restaurant_name}`);
   });
   const loginStaff = (asEmail = email.trim()) => run(async () => {
-    const { device, staff } = await staffLogin(asEmail, password);
+    const { device, staff } = await staffLogin(asEmail, password, keep);
     history.replaceState(null, '', '/app');
     // Saved before switching devices: switching may reload the page.
-    if (staff) { saveStaffToken(staff.id, { token: staff.token, expires_at: staff.expires_at }); rememberStaff(staff); }
+    if (staff) { saveStaffToken(staff.id, { token: staff.token, expires_at: staff.expires_at }); rememberStaff(staff); if (keep) keepStaff(staff); }
     await onDevice(device);
-    if (staff) { signInStaff(staff); toast(`Signed in as ${staff.name}`); }
+    if (staff) { signInStaff(staff); if (keep) keepStaff(staff); toast(`Signed in as ${staff.name}`); }
     else toast(`Signed in to ${device.restaurant_name}`);
   });
   const useHere = (restaurantId: string) => run(async () => {
@@ -81,7 +82,8 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
             </button>
             {picked?.staff_id === a.staff_id && <form className="choice-pass" onSubmit={(e) => { e.preventDefault(); void loginStaff(me.user.email); }}>
               <Field label={`Password for ${a.restaurant_name}`} hint="The password the owner set for you."><input type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={128} /></Field>
-              <Btn variant="primary" type="submit" busy={busy} disabled={!password}><LogIn size={16} /> Open {roleLabels[a.role].toLowerCase()} screens</Btn>
+              <label className="keep-check"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><span><b>Keep me signed in on this device</b><small>For your own phone. Leave off on shared tablets.</small></span></label>
+            <Btn variant="primary" type="submit" busy={busy} disabled={!password}><LogIn size={16} /> Open {roleLabels[a.role].toLowerCase()} screens</Btn>
             </form>}
           </div>)}
         </div></div>}
@@ -97,6 +99,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
           <form className="staff-login" onSubmit={(e) => { e.preventDefault(); void loginStaff(); }}>
             <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@restaurant.com" required maxLength={200} /></Field>
             <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={128} /></Field>
+            <label className="keep-check"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><span><b>Keep me signed in on this device</b><small>For your own phone. Leave off on shared tablets.</small></span></label>
             <Btn variant="primary" size="lg" type="submit" busy={busy} disabled={!email.includes('@') || !password}><Mail size={18} /> Sign in</Btn>
           </form></div>
           : <button className="link small" onClick={() => setShowShared(true)}>Use a restaurant or staff password instead</button>}
@@ -121,6 +124,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
           <form className="staff-login" onSubmit={(e) => { e.preventDefault(); void loginStaff(); }}>
             <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@restaurant.com" required maxLength={200} /></Field>
             <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={128} /></Field>
+            <label className="keep-check"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /><span><b>Keep me signed in on this device</b><small>For your own phone. Leave off on shared tablets.</small></span></label>
             <Btn variant="primary" size="lg" type="submit" busy={busy} disabled={!email.includes('@') || !password}><Mail size={18} /> Sign in</Btn>
           </form>
           <div className="pair-box">

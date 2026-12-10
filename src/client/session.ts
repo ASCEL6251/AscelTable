@@ -24,7 +24,13 @@ export function actAsOwner() {
   if (!session.owner) return;
   emit({ actor: { kind: 'owner', id: null, name: session.owner.name || session.owner.email, role: session.owner.role, color: '#254a37' }, unlockedAt: Date.now() });
 }
-export function lock() { emit({ actor: null }); sessionStorage.removeItem('asceltable.staff'); sessionStorage.removeItem('asceltable.staffProfile'); }
+const KEEP_KEY = 'asceltable.keepStaff';
+export function lock() { emit({ actor: null }); sessionStorage.removeItem('asceltable.staff'); sessionStorage.removeItem('asceltable.staffProfile'); localStorage.removeItem(KEEP_KEY); }
+/** "Keep me signed in": this is the person's own phone, so stay signed in across restarts until the 30-day session ends or they lock. */
+export function keepStaff(staff: Pick<Staff, 'id' | 'name' | 'role' | 'color'>) {
+  localStorage.setItem(KEEP_KEY, JSON.stringify({ id: staff.id, name: staff.name, role: staff.role, color: staff.color }));
+}
+export const isPersonalDevice = () => !!localStorage.getItem(KEEP_KEY);
 
 export function signInStaff(staff: Pick<Staff, 'id' | 'name' | 'role' | 'color'>) {
   emit({ actor: { kind: 'staff', id: staff.id, name: staff.name, role: staff.role, color: staff.color }, unlockedAt: Date.now() });
@@ -38,7 +44,7 @@ export function rememberStaff(staff: Pick<Staff, 'id' | 'name' | 'role' | 'color
 /** The remembered staff profile, only while the server session for it is still valid. */
 export function rememberedProfile(): Pick<Staff, 'id' | 'name' | 'role' | 'color'> | null {
   try {
-    const p = JSON.parse(sessionStorage.getItem('asceltable.staffProfile') ?? 'null');
+    const p = JSON.parse(sessionStorage.getItem('asceltable.staffProfile') ?? localStorage.getItem(KEEP_KEY) ?? 'null');
     const t = p && readTokens()[p.id];
     return t && Date.parse(t.expires_at) > Date.now() ? p : null;
   } catch { return null; }

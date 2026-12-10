@@ -55,8 +55,10 @@ export function sameText(a: string, b: string) {
 export const STAFF_TOKEN_HOURS = 16;
 interface StaffClaims { r: string; d: string; s: string; e: number }
 
-export async function issueStaffToken(env: AppEnv, restaurantId: string, deviceId: string, staffId: string) {
-  const claims: StaffClaims = { r: restaurantId, d: deviceId, s: staffId, e: Date.now() + STAFF_TOKEN_HOURS * 3_600_000 };
+/** Personal devices ("keep me signed in") get 30 days; shared devices get one shift. */
+export const STAFF_KEEP_HOURS = 24 * 30;
+export async function issueStaffToken(env: AppEnv, restaurantId: string, deviceId: string, staffId: string, hours = STAFF_TOKEN_HOURS) {
+  const claims: StaffClaims = { r: restaurantId, d: deviceId, s: staffId, e: Date.now() + hours * 3_600_000 };
   const body = b64u(enc.encode(JSON.stringify(claims)));
   return { token: `ats_${body}.${await hashToken(env, 'staff:' + body)}`, expires_at: new Date(claims.e).toISOString() };
 }

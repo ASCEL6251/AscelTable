@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, ChefHat, ChevronDown, CloudOff, LogOut, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
-import { clearStaffTokens, lock, useSession } from '../../client/session';
+import { BarChart3, ChefHat, ChevronDown, CloudOff, Download, LogOut, Share, X, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
+import { clearStaffTokens, isPersonalDevice, lock, useSession } from '../../client/session';
 import { settingsOf, useData } from '../../client/store';
 import { syncNow, useSync } from '../../client/sync';
 import { can, roleLabels } from '../../lib/settings';
 import type { OwnerContext } from './App';
 import { initials } from './LockScreen';
-import { Confirm, cx } from './ui';
+import { Confirm, cx, Modal, toast } from './ui';
+import { useInstall } from '../../client/install';
 import { FloorView } from './FloorView';
 import { OrderPanel } from './OrderPanel';
 import { KitchenView } from './KitchenView';
@@ -80,7 +81,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
 
   // Auto-lock after inactivity when configured.
   useEffect(() => {
-    if (!settings.lockAfterMinutes || actor.kind === 'owner') return;
+    if (!settings.lockAfterMinutes || actor.kind === 'owner' || isPersonalDevice()) return;
     let t = setTimeout(lock, settings.lockAfterMinutes * 60_000);
     const reset = () => { clearTimeout(t); t = setTimeout(lock, settings.lockAfterMinutes * 60_000); };
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, reset);
@@ -101,6 +102,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
       </div>
       <b className="tb-view">{current?.label ?? ''}</b>
       <div className="tb-right">
+        <InstallButton />
         <LiveStatus />
         <ThemeToggle />
         <AccountMenu actor={actor} roleLabel={roleLabels[role]} email={ownerish ? session.owner?.email : undefined} onSignOut={() => setSigningOut(true)} />
@@ -153,6 +155,36 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
       }}
       onClose={() => setSigningOut(false)} />}
     {orderId && <OrderPanel orderId={orderId} onClose={() => openOrder(null)} />}
+  </div>;
+}
+
+function InstallButton() {
+  const app = useInstall();
+  const [hint, setHint] = useState(() => !localStorage.getItem('asceltable.installHint'));
+  const [iosHelp, setIosHelp] = useState(false);
+  if (!app.available) return null;
+  const seen = () => { localStorage.setItem('asceltable.installHint', '1'); setHint(false); };
+  const click = async () => {
+    seen();
+    if (app.ios) { setIosHelp(true); return; }
+    if (await app.install()) toast('AscelTable is installed. Open it from your home screen.');
+  };
+  return <div className="install">
+    <button className="tb-install" onClick={() => void click()} title="Install AscelTable on this device"><Download size={15} /><span>Install app</span></button>
+    {hint && <div className="install-hint" role="status">
+      <span className="install-arrow" aria-hidden="true" />
+      <b>Install AscelTable</b>
+      <span>Open it from your home screen like an app, full screen, and stay signed in.</span>
+      <div className="install-hint-actions"><button className="btn btn-primary btn-sm" onClick={() => void click()}><Download size={14} /> Install</button><button className="link small" onClick={seen}>Not now</button></div>
+      <button className="install-x" onClick={seen} aria-label="Close"><X size={14} /></button>
+    </div>}
+    {iosHelp && <Modal title="Add AscelTable to your Home Screen" onClose={() => setIosHelp(false)}>
+      <ol className="ios-steps">
+        <li>Tap the <b>Share</b> button <Share size={15} /> in Safari’s toolbar.</li>
+        <li>Scroll and tap <b>Add to Home Screen</b>.</li>
+        <li>Tap <b>Add</b>. Open AscelTable from the new icon.</li>
+      </ol>
+    </Modal>}
   </div>;
 }
 

@@ -530,3 +530,44 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .choice-pass{display:grid;gap:10px;padding:4px 14px 14px}.choice-pass .btn{justify-self:start}
 .welcome .notice{padding:12px 14px;border-radius:10px;background:var(--green-soft);color:var(--ink-2);font-size:.9rem;line-height:1.5}
 .welcome-foot{display:flex;gap:16px;flex-wrap:wrap}
+
+/* PIN screen, staff-friendly on desktop and phone */
+.lock-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;max-width:1040px;width:100%;margin:0 auto;padding:40px 28px;align-items:start}
+.lock-people{max-width:none}.lock-title{display:grid;gap:4px}.lock-title h1{font-size:2.1rem}
+.people-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.lock .person{padding:18px 10px;box-shadow:0 1px 2px #101e180d;transition:border-color .15s,transform .15s,box-shadow .15s}.lock .person:hover{transform:translateY(-2px);box-shadow:0 8px 20px #101e1814}
+.lock .pinpad{width:auto;padding:26px 22px 22px;gap:10px;top:84px}
+.pinpad-back{position:absolute;left:12px;top:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#c0d3c1}.pinpad-back:hover{background:#ffffff14}
+.pinpad-avatar{width:60px;height:60px;font-size:1.2rem;box-shadow:0 0 0 4px #ffffff14}
+.pinpad-name{display:grid;justify-items:center;gap:2px;margin:0}.pinpad-name b{font-size:1.1rem;color:var(--lf-cream)!important}.pinpad-name small{color:#c0d3c1;font-size:.82rem}
+.pinpad-lock{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:#ffffff10;color:var(--lf-mint)}
+.pinpad-idle{min-height:300px;align-content:center;opacity:.92}
+.lock .pin-error{text-align:center;line-height:1.4;max-width:270px;margin:0}
+.lock .keys{grid-template-columns:repeat(3,1fr);width:100%;max-width:280px}.lock .keys button{height:62px;font-size:1.45rem;border-radius:14px}
+.lock .keys button:active{transform:scale(.96);background:#c6e0ae33}
+@media (max-width:760px){
+  .lock-main{grid-template-columns:1fr;gap:18px;padding:20px 16px 12px}
+  .lock-title h1{font-size:1.6rem}
+  .people-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .lock .person{padding:14px 6px}.lock .person .avatar{width:46px;height:46px;font-size:1rem}
+  .pinpad-idle{display:none}
+  .lock-main.has-pick .lock-people{display:none}
+  .lock-main.has-pick .pinpad{position:relative;top:0;padding:30px 18px 20px;border-radius:22px}
+  .lock .keys{max-width:320px;gap:12px}.lock .keys button{height:68px}
+  .lock-head{padding:12px 16px}.lock-foot{padding:12px 16px}
+}
+
+/* Install app button + pointer hint */
+.install{position:relative}
+.tb-install{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--green);color:#fffef7;font-size:.82rem;font-weight:650;white-space:nowrap}.tb-install:hover{filter:brightness(1.1)}
+.install-hint{position:absolute;right:-8px;top:calc(100% + 38px);width:270px;padding:16px 16px 14px;border-radius:12px;background:#101e18;color:#f4f4e5;box-shadow:0 18px 40px #101e1840;display:grid;gap:6px;z-index:70;animation:hint-in .35s ease-out}
+.install-hint b{font-size:.95rem}.install-hint>span{font-size:.83rem;color:#c8d6c6;line-height:1.45}
+.install-hint .btn-primary{background:#c6e0ae;color:#101e18;border-color:#c6e0ae}.install-hint .link{color:#c8d6c6}
+.install-hint-actions{display:flex;align-items:center;gap:12px;margin-top:6px}
+.install-x{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#c8d6c6}.install-x:hover{background:#ffffff14}
+.install-arrow{position:absolute;right:56px;top:-30px;width:2px;height:22px;background:#c6e0ae;animation:hint-bob 1.2s ease-in-out infinite}
+.install-arrow::before{content:"";position:absolute;left:50%;top:-2px;width:10px;height:10px;border-left:2px solid #c6e0ae;border-top:2px solid #c6e0ae;transform:translateX(-50%) rotate(45deg)}
+@keyframes hint-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes hint-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ios-steps{display:grid;gap:10px;padding-left:20px;line-height:1.5}.ios-steps svg{vertical-align:-2px}
+@media (max-width:640px){.tb-install{padding:0 10px}.tb-install span{display:none}.install-hint{right:-90px;width:min(290px,calc(100vw - 24px))}.install-arrow{right:102px}}

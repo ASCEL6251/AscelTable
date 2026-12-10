@@ -17,14 +17,15 @@ function useLogins() {
   const rid = useData((s) => s.restaurant?.id);
   const session = useSession();
   const [logins, setLogins] = useState<StaffLogin[] | null>(null);
+  const [pins, setPins] = useState<Set<string> | null>(null);
   const [error, setError] = useState('');
   const can = !!rid && !!session.owner && !isDemo();
   const reload = useCallback(async () => {
     if (!can) return;
-    try { setLogins(await listLogins(rid!)); setError(''); } catch (e) { setError((e as Error).message); }
+    try { const r = await listLogins(rid!); setLogins(r.logins); setPins(new Set(r.pins ?? [])); setError(''); } catch (e) { setError((e as Error).message); }
   }, [can, rid]);
   useEffect(() => { void reload(); }, [reload]);
-  return { rid: rid!, can, logins, error, reload };
+  return { rid: rid!, can, logins, pins, error, reload };
 }
 
 export default function StaffManager() {
@@ -32,6 +33,7 @@ export default function StaffManager() {
   const settings = useData(settingsOf);
   const access = useLogins();
   const [edit, setEdit] = useState<Partial<Staff> | null>(null);
+  const [pinFor, setPinFor] = useState<Staff | null>(null);
   const loginOf = (id?: string) => access.logins?.find((l) => l.kind === 'staff' && l.staff_id === id);
   return <div className="view">
     <header className="view-head">
@@ -41,16 +43,24 @@ export default function StaffManager() {
     {!staff.length ? <Empty icon={<Users size={28} />} title="No staff yet"><Btn variant="primary" onClick={() => setEdit({ role: 'waiter', active: true })}>Add the first person</Btn></Empty> :
       <div className="staff-grid">{staff.map((s) => {
         const login = loginOf(s.id);
-        return <button key={s.id} className={cx('staff-card', !s.active && 'inactive')} onClick={() => setEdit(s)}>
-          <span className="avatar" style={{ background: s.color }}>{initials(s.name)}</span>
-          <span><strong>{s.name}</strong><small>{roleLabels[s.role]}{!s.active && ' · inactive'}{s.role === 'cashier' && !settings.features.cashierDesk && ' · cashier desk is off'}</small>
-            {login && <small className={cx('login-tag', !login.enabled && 'off')}><Mail size={12} /> {login.email}{!login.enabled && ' · sign-in off'}{login.locked && ' · locked'}</small>}</span>
-          <Pencil size={15} className="muted" />
-        </button>;
+        const noPin = access.pins && !access.pins.has(s.id);
+        return <div key={s.id} className={cx('staff-card', !s.active && 'inactive', noPin && s.active && 'needs-pin')}>
+          <button className="staff-card-main" onClick={() => setEdit(s)}>
+            <span className="avatar" style={{ background: s.color }}>{initials(s.name)}</span>
+            <span><strong>{s.name}</strong><small>{roleLabels[s.role]}{!s.active && ' · inactive'}{s.role === 'cashier' && !settings.features.cashierDesk && ' · cashier desk is off'}</small>
+              {login && <small className={cx('login-tag', !login.enabled && 'off')}><Mail size={12} /> {login.email}{!login.enabled && ' · sign-in off'}{login.locked && ' · locked'}</small>}</span>
+            <Pencil size={15} className="muted" />
+          </button>
+          {access.pins && <div className="staff-card-foot">
+            <span className={cx('pin-state', noPin && 'missing')}><KeyRound size={13} /> {noPin ? 'PIN not set' : 'PIN set'}</span>
+            <button className="link small" onClick={() => setPinFor(s)}>{noPin ? 'Set PIN' : 'Change PIN'}</button>
+          </div>}
+        </div>;
       })}</div>}
     {access.can && <RestaurantLogin access={access} />}
     {access.can && <SecurityCard />}
     {access.error && <p className="alert warn">{access.error}</p>}
+    {pinFor && <PinModal staff={pinFor} rid={access.rid} onClose={() => { setPinFor(null); void access.reload(); }} />}
     {edit && <StaffEditor staff={edit} login={loginOf(edit.id)} access={access.can ? access : null} onClose={() => setEdit(null)} />}
   </div>;
 }
@@ -124,6 +134,7 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
   const [canSignIn, setCanSignIn] = useState(login?.enabled ?? true);
   const [busy, run] = useAction();
   const isNew = !staff.id;
+  const hasPin = staff.id && access?.pins ? access.pins.has(staff.id) : undefined;
   const save = () => run(async () => {
     if (!name.trim()) throw new Error('Enter a name.');
     if ((isNew || pin) && !validPin(pin)) throw new Error('PIN must be exactly 4 digits.');
@@ -136,6 +147,7 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
     if (pin && rid && !isDemo()) {
       await setServerPin(rid, row.id, pin).catch(() => { throw new Error('Saved, but the PIN could not reach the server. Connect to the internet and set the PIN again.'); });
     }
+    if (pin) await access?.reload();
     if (access && !isNew) {
       if (email.trim()) {
         if (email.trim().toLowerCase() !== login?.email || password || canSignIn !== login?.enabled) await saveLogin(access.rid, { kind: 'staff', staff_id: row.id, email: email.trim(), password: password || undefined, enabled: canSignIn && active });
@@ -158,7 +170,7 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
     <fieldset className="role-pick"><legend>Role</legend>
       {roles.map(([r, hint]) => <label key={r} className={cx('opt', role === r && 'on')}><input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} /><span><b>{roleLabels[r]}</b><small>{hint}</small></span></label>)}
     </fieldset>
-    <Field label={isNew ? '4-digit PIN' : 'New PIN'} hint={isNew ? 'Used on shared devices. Share it privately.' : 'Leave empty to keep the current PIN.'}>
+    <Field label={isNew ? '4-digit PIN' : hasPin === false ? 'Set a 4-digit PIN (required to unlock)' : 'Change PIN'} hint={isNew ? 'Used to unlock the app on any device. Share it privately.' : hasPin === false ? 'This person can’t unlock the app until you set a PIN.' : 'Leave empty to keep the current PIN.'}>
       <div className="row"><KeyRound size={16} className="muted" /><input inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="pin-input" placeholder="••••" /></div>
     </Field>
     {access && !isNew && <fieldset className="signin-box"><legend><Mail size={14} /> Own sign-in (optional)</legend>
@@ -172,5 +184,24 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
     {isNew && access && <p className="muted small">After saving, open this person again to give them their own sign-in email.</p>}
     <Field label="Colour"><div className="swatches">{colors.map((c) => <button key={c} className={cx('swatch', color === c && 'on')} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />)}</div></Field>
     {!isNew && <Toggle checked={active} onChange={setActive} label="Active" hint="Inactive staff cannot sign in." />}
+  </Modal>;
+}
+
+function PinModal({ staff, rid, onClose }: { staff: Staff; rid: string; onClose: () => void }) {
+  const [pin, setPin] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, run] = useAction();
+  const save = () => run(async () => {
+    if (!validPin(pin)) throw new Error('PIN must be exactly 4 digits.');
+    if (/^(\d)\1{3}$|^(0123|1234|2345|3456|4567|5678|6789)$/.test(pin)) throw new Error('Choose a less obvious PIN.');
+    if (pin !== again) throw new Error('The two PINs don’t match.');
+    await saveRow('staff', { id: staff.id, pin_hash: await hashPin(pin) });
+    await setServerPin(rid, staff.id, pin);
+    onClose();
+  }, `PIN saved for ${staff.name}`);
+  return <Modal title={`PIN for ${staff.name}`} onClose={onClose} footer={<><span className="grow" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="primary" busy={busy} disabled={pin.length !== 4 || again.length !== 4} onClick={save}>Save PIN</Btn></>}>
+    <p className="muted small">{staff.name} enters this 4-digit PIN to unlock the app on their phone or a shared tablet. Tell them privately. Setting a new PIN also clears any lock from wrong tries.</p>
+    <Field label="New PIN"><input autoFocus inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="pin-input" placeholder="••••" /></Field>
+    <Field label="Repeat PIN"><input inputMode="numeric" autoComplete="off" maxLength={4} value={again} onChange={(e) => setAgain(e.target.value.replace(/\D/g, ''))} className="pin-input" placeholder="••••" onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} /></Field>
   </Modal>;
 }
