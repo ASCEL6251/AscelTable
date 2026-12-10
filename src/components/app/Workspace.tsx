@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, ChefHat, ChevronDown, CloudOff, Download, LogOut, Share, X, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
-import { clearStaffTokens, isPersonalDevice, lock, useSession } from '../../client/session';
-import { settingsOf, useData } from '../../client/store';
+import { BarChart3, ChefHat, ChevronDown, KeyRound, ShieldCheck, CloudOff, Download, LogOut, Share, X, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
+import { actAsOwner, clearStaffTokens, isPersonalDevice, lock, useSession } from '../../client/session';
+import { live, settingsOf, sortBy, useData } from '../../client/store';
 import { syncNow, useSync } from '../../client/sync';
 import { can, roleLabels } from '../../lib/settings';
 import type { OwnerContext } from './App';
@@ -75,7 +75,8 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
   }, [settings, role, mode, ownerish, billingQueue, kitchenQueue]);
 
   const requested = loc.path.replace(/^\/app\/?/, '').split('/')[0] as View;
-  const view: View = nav.find((n) => n.view === requested)?.view ?? nav[0]?.view ?? 'floor';
+  const home: View | undefined = role === 'cashier' ? 'cashier' : role === 'kitchen' ? 'kitchen' : undefined;
+  const view: View = nav.find((n) => n.view === requested)?.view ?? nav.find((n) => n.view === home)?.view ?? nav[0]?.view ?? 'floor';
   const orderId = new URLSearchParams(loc.search).get('order');
   useEffect(() => { if (requested !== view && nav.length) history.replaceState(null, '', `/app/${view}${loc.search}`); }, [requested, view]);
 
@@ -116,11 +117,12 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
         <span className="tb-ws-text"><b>{restaurant.name}</b><small>{session.device?.name}</small></span>
       </div>
       <b className="tb-view">{current?.label ?? ''}</b>
+      {actor.kind === 'staff' && session.owner && <button className="tb-back-owner" onClick={actAsOwner} title="Return to the owner workspace"><ShieldCheck size={14} /> Viewing as {actor.name} · <b>Back to owner</b></button>}
       <div className="tb-right">
         <InstallButton />
         <LiveStatus />
         <ThemeToggle />
-        <AccountMenu actor={actor} roleLabel={roleLabels[role]} email={ownerish ? session.owner?.email : undefined} onSignOut={() => setSigningOut(true)} />
+        <AccountMenu actor={actor} roleLabel={roleLabels[role]} email={ownerish ? session.owner?.email : undefined} canSwitch={ownerish} onSignOut={() => setSigningOut(true)} />
       </div>
     </header>
     <aside className="sidebar">
@@ -203,8 +205,9 @@ function InstallButton() {
   </div>;
 }
 
-function AccountMenu({ actor, roleLabel, email, onSignOut }: { actor: { name: string; color: string }; roleLabel: string; email?: string; onSignOut: () => void }) {
+function AccountMenu({ actor, roleLabel, email, canSwitch, onSignOut }: { actor: { name: string; color: string }; roleLabel: string; email?: string; canSwitch?: boolean; onSignOut: () => void }) {
   const [open, setOpen] = useState(false);
+  const team = useData((s) => sortBy(live(s.staff).filter((x) => x.active), (x) => x.name));
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.acct')) setOpen(false); };
@@ -218,6 +221,13 @@ function AccountMenu({ actor, roleLabel, email, onSignOut }: { actor: { name: st
     </button>
     {open && <div className="acct-menu" role="menu">
       <div className="acct-head"><span className="avatar sm" style={{ background: actor.color }}>{initials(actor.name)}</span><span><b>{actor.name}</b><small>{email ?? roleLabel}</small></span></div>
+      {canSwitch && !!team.length && <>
+        <span className="acct-label">Open a staff member’s screens</span>
+        <div className="acct-team">{team.map((m) => <button key={m.id} role="menuitem" onClick={() => { setOpen(false); sessionStorage.setItem('asceltable.pick', m.id); lock(); }}>
+          <span className="avatar xs" style={{ background: m.color }}>{initials(m.name)}</span><span><b>{m.name}</b><small>{roleLabels[m.role]}</small></span><KeyRound size={13} className="muted" />
+        </button>)}</div>
+        <span className="acct-sep" />
+      </>}
       <button role="menuitem" onClick={() => { setOpen(false); lock(); }}><Lock size={15} /> Lock and switch user</button>
       <button role="menuitem" className="danger" onClick={() => { setOpen(false); onSignOut(); }}><LogOut size={15} /> Sign out</button>
     </div>}

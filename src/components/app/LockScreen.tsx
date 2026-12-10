@@ -16,7 +16,11 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
   const staff = useData((s) => sortBy(live(s.staff).filter((x) => x.active), (x) => x.sort * 1000 + x.name.charCodeAt(0)));
   const mode = session.device?.mode ?? 'any';
   const visible = staff.filter((s) => mode === 'any' || (mode === 'floor' && s.role !== 'kitchen') || (mode === 'cashier' && (s.role === 'cashier' || s.role === 'manager')) || (mode === 'kitchen' && (s.role === 'kitchen' || s.role === 'manager')));
-  const [picked, setPicked] = useState<Staff | null>(null);
+  const [picked, setPicked] = useState<Staff | null>(() => {
+    // Owner chose a person from their profile menu: open straight on that person's PIN.
+    const want = sessionStorage.getItem('asceltable.pick'); sessionStorage.removeItem('asceltable.pick');
+    return want ? staff.find((x) => x.id === want) ?? null : null;
+  });
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);

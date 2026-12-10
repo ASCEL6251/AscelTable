@@ -91,7 +91,8 @@ export async function staffToken(staffId: string): Promise<string | null> {
  * Offline, the device's own copy is checked and the server confirms the PIN before any change syncs.
  */
 export async function unlockStaff(staff: Staff, pin: string): Promise<'ok' | 'wrong' | string> {
-  if (isDemo()) return (await checkPin(pin, staff.pin_hash).catch(() => false)) ? (signInStaff(staff), 'ok') : 'wrong';
+  // Demo data never leaves this browser; any 4 digits open a demo profile.
+  if (isDemo()) return !staff.pin_hash || (await checkPin(pin, staff.pin_hash).catch(() => false)) ? (signInStaff(staff), 'ok') : 'wrong';
   try {
     const t = await api<{ token: string; expires_at: string }>('/staff/unlock', { method: 'POST', body: { staff_id: staff.id, pin } });
     saveStaffToken(staff.id, t);

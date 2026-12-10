@@ -107,7 +107,7 @@ export default function App() {
   useEffect(() => { const on = () => void unpair(); addEventListener('asceltable:unpair', on); return () => removeEventListener('asceltable:unpair', on); }, [unpair]);
 
   // "Restaurant & staff" sign-in from a device already set up: offer staff sign-in instead of opening the workspace.
-  const [staffSwitch, setStaffSwitch] = useState(() => new URLSearchParams(location.search).has('staff'));
+  const [staffSwitch, setStaffSwitch] = useState(() => new URLSearchParams(location.search).has('staff') && !!savedDevice());
   const switchDevice = useCallback(async (d: DeviceSession) => {
     const old = savedDevice();
     if (old && old.restaurant_id !== d.restaurant_id) { stopSync(); await deleteDatabase(old.restaurant_id); }
