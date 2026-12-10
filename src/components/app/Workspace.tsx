@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, ChefHat, ChevronRight, CloudOff, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
-import { lock, useSession } from '../../client/session';
+import { BarChart3, ChefHat, ChevronDown, CloudOff, LogOut, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
+import { clearStaffTokens, lock, useSession } from '../../client/session';
 import { settingsOf, useData } from '../../client/store';
 import { syncNow, useSync } from '../../client/sync';
 import { can, roleLabels } from '../../lib/settings';
 import type { OwnerContext } from './App';
 import { initials } from './LockScreen';
-import { cx } from './ui';
+import { Confirm, cx } from './ui';
 import { FloorView } from './FloorView';
 import { OrderPanel } from './OrderPanel';
 import { KitchenView } from './KitchenView';
@@ -51,6 +51,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
   const kitchenQueue = useData((s) => [...s.order_item.values()].filter((i) => (i.status === 'sent' || i.status === 'preparing') && !i.deleted).length);
   const loc = useLocation();
   const actor = session.actor!;
+  const [signingOut, setSigningOut] = useState(false);
   const role = actor.role;
   const mode = session.device?.mode ?? 'any';
   const ownerish = actor.kind === 'owner';
@@ -89,18 +90,23 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
   if (!nav.length) return <div className="splash"><p>Your role has nothing to do on this device. Ask the owner to check permissions.</p><button className="btn btn-soft" onClick={lock}>Switch user</button></div>;
 
   const current = nav.find((n) => n.view === view);
+
   return <div className={cx('shell', view === 'kitchen' && 'shell-dark')}>
     <header className="titlebar">
-      <a className="tb-brand" href={`/app/${nav[0].view}`} onClick={(e) => { e.preventDefault(); navigate(nav[0].view); }} aria-label="AscelTable home"><img src="/mark.svg" width="24" height="24" alt="" /></a>
-      <nav className="tb-crumb" aria-label="Breadcrumb"><span>{restaurant.name}</span><ChevronRight size={14} /><b>{current?.label ?? ''}</b></nav>
+      <a className="tb-brand" href={`/app/${nav[0].view}`} onClick={(e) => { e.preventDefault(); navigate(nav[0].view); }} aria-label="AscelTable home"><img src="/mark.svg" width="26" height="26" alt="" /><span className="tb-word">Ascel<b>Table</b></span></a>
+      <span className="tb-sep" aria-hidden="true" />
+      <div className="tb-ws" title={`${restaurant.name} · ${session.device?.name ?? ''}`}>
+        <span className="ws-logo">{initials(restaurant.name)}</span>
+        <span className="tb-ws-text"><b>{restaurant.name}</b><small>{session.device?.name}</small></span>
+      </div>
+      <b className="tb-view">{current?.label ?? ''}</b>
       <div className="tb-right">
         <LiveStatus />
         <ThemeToggle />
-        <button className="tb-user" onClick={lock} title={`${actor.name} · ${roleLabels[role]} · lock and switch user`}><span className="avatar xs" style={{ background: actor.color }}>{initials(actor.name)}</span></button>
+        <AccountMenu actor={actor} roleLabel={roleLabels[role]} email={ownerish ? session.owner?.email : undefined} onSignOut={() => setSigningOut(true)} />
       </div>
     </header>
     <aside className="sidebar">
-      <div className="sidebar-brand"><span className="ws-logo">{initials(restaurant.name)}</span><div><strong>{restaurant.name}</strong><small>{session.device?.name}</small></div></div>
       <nav aria-label="Main">
         {(['service', 'manage'] as const).map((g) => nav.some((n) => n.group === g) && <div key={g} className="nav-group">
           <span className="nav-label">{g === 'service' ? 'Service' : 'Manage'}</span>
@@ -110,10 +116,13 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
         </div>)}
       </nav>
       <SyncBadge />
-      <button className="actor" onClick={lock} title="Lock and switch user">
-        <span className="avatar sm" style={{ background: actor.color }}>{initials(actor.name)}</span>
-        <span><strong>{actor.name}</strong><small>{roleLabels[role]}</small></span><Lock size={16} />
-      </button>
+      <div className="actor-row">
+        <button className="actor" onClick={lock} title="Lock and switch user">
+          <span className="avatar sm" style={{ background: actor.color }}>{initials(actor.name)}</span>
+          <span><strong>{actor.name}</strong><small>{roleLabels[role]}</small></span><Lock size={16} />
+        </button>
+        <button className="icon-btn sm signout-btn" onClick={() => setSigningOut(true)} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
+      </div>
     </aside>
     <main className="main">
       {restaurant.status !== 'active' && <div className="banner banner-warn"><AlertTriangle size={16} /> This workspace is {restaurant.status}. Contact AscelTable support.</div>}
@@ -134,7 +143,37 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
       {nav.slice(0, 5).map((n) => <a key={n.view} href={`/app/${n.view}`} className={cx(view === n.view && 'on')} onClick={(e) => { e.preventDefault(); navigate(n.view); }}>{n.icon}<span>{n.label}</span>{!!n.badge && <b className="badge">{n.badge}</b>}</a>)}
       <button onClick={lock}><span className="avatar xs" style={{ background: actor.color }}>{initials(actor.name)}</span><span>Lock</span></button>
     </nav>
+    {signingOut && <Confirm danger title={ownerish ? 'Sign out of AscelTable?' : `Sign out ${actor.name}?`} confirm="Sign out"
+      body={ownerish
+        ? <p>You will need to sign in again to manage {restaurant.name}. This device stays set up, so staff can keep working with their PINs.</p>
+        : <p>{actor.name} will need their PIN or password to continue on this device. Unsaved changes are kept and upload automatically.</p>}
+      onConfirm={async () => {
+        if (ownerish) { await owner.clerk?.signOut({ redirectUrl: '/sign-in' }); lock(); }
+        else { clearStaffTokens(); lock(); }
+      }}
+      onClose={() => setSigningOut(false)} />}
     {orderId && <OrderPanel orderId={orderId} onClose={() => openOrder(null)} />}
+  </div>;
+}
+
+function AccountMenu({ actor, roleLabel, email, onSignOut }: { actor: { name: string; color: string }; roleLabel: string; email?: string; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.acct')) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    addEventListener('pointerdown', close); addEventListener('keydown', esc);
+    return () => { removeEventListener('pointerdown', close); removeEventListener('keydown', esc); };
+  }, [open]);
+  return <div className="acct">
+    <button className="tb-user" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title={`${actor.name} · ${roleLabel}`}>
+      <span className="avatar xs" style={{ background: actor.color }}>{initials(actor.name)}</span><ChevronDown size={14} className="tb-caret" />
+    </button>
+    {open && <div className="acct-menu" role="menu">
+      <div className="acct-head"><span className="avatar sm" style={{ background: actor.color }}>{initials(actor.name)}</span><span><b>{actor.name}</b><small>{email ?? roleLabel}</small></span></div>
+      <button role="menuitem" onClick={() => { setOpen(false); lock(); }}><Lock size={15} /> Lock and switch user</button>
+      <button role="menuitem" className="danger" onClick={() => { setOpen(false); onSignOut(); }}><LogOut size={15} /> Sign out</button>
+    </div>}
   </div>;
 }
 
