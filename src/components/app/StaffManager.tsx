@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, Lock, Mail, Pencil, Plus, ShieldCheck, Store, Trash2, Users } from 'lucide-react';
-import { isDemo } from '../../client/api';
-import { syncNow } from '../../client/sync';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, ChefHat, ConciergeBell, Copy, Dices, Eye, EyeOff, KeyRound, Lock, Mail, Pencil, Plus, Receipt, Share2, ShieldCheck, Smartphone, Store, Trash2, UserPlus, Users } from 'lucide-react';
+import { isDemo, type ApiError } from '../../client/api';
 import { saveRow } from '../../client/actions';
 import { hashPin, useSession, validPin } from '../../client/session';
-import { deleteLogin, listLogins, saveLogin, setServerPin, type StaffLogin } from '../../client/staffAccess';
+import { deleteLogin, listLogins, randomPassword, randomPin, saveLogin, saveStaff, setServerPin, weakPin, type LoginChange, type StaffLogin } from '../../client/staffAccess';
 import { live, settingsOf, sortBy, uid, useData } from '../../client/store';
 import { roleLabels } from '../../lib/settings';
 import type { Staff, StaffRole } from '../../lib/types';
 import { initials } from './LockScreen';
 import { updateRestaurant } from './SettingsView';
-import { Btn, cx, Empty, Field, Modal, Toggle, toast, useAction } from './ui';
+import { Btn, Confirm, cx, Empty, Field, Modal, Toggle, toast, useAction } from './ui';
 
 const colors = ['#254a37', '#7a4b2a', '#3d5a80', '#8c3b4a', '#5b4b8a', '#2f6f73', '#9a6b16', '#4a5d23'];
 
@@ -34,6 +33,7 @@ export default function StaffManager() {
   const settings = useData(settingsOf);
   const access = useLogins();
   const [edit, setEdit] = useState<Partial<Staff> | null>(null);
+  const [editKey, setEditKey] = useState(0);
   const [pinFor, setPinFor] = useState<Staff | null>(null);
   const loginOf = (id?: string) => access.logins?.find((l) => l.kind === 'staff' && l.staff_id === id);
   return <div className="view">
@@ -62,7 +62,7 @@ export default function StaffManager() {
     {access.can && <SecurityCard />}
     {access.error && <p className="alert warn">{access.error}</p>}
     {pinFor && <PinModal staff={pinFor} rid={access.rid} onClose={() => { setPinFor(null); void access.reload(); }} />}
-    {edit && <StaffEditor staff={edit} login={loginOf(edit.id)} access={access.can ? access : null} onClose={() => setEdit(null)} />}
+    {edit && <StaffEditor key={editKey} staff={edit} login={loginOf(edit.id)} access={access.can ? access : null} onClose={() => setEdit(null)} onAnother={(role) => { setEdit({ role, active: true }); setEditKey((k) => k + 1); }} />}
   </div>;
 }
 
@@ -122,83 +122,176 @@ function SecurityCard() {
   </section>;
 }
 
-export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<Staff>; login?: StaffLogin; access?: ReturnType<typeof useLogins> | null; onClose: () => void }) {
+type Issued = { name: string; role: StaffRole; pin?: string; email?: string; password?: string };
+const roleIcons: Record<StaffRole, typeof ChefHat> = { waiter: ConciergeBell, kitchen: ChefHat, cashier: Receipt, manager: ShieldCheck };
+
+export function StaffEditor({ staff, login, access, onClose, onAnother }: { staff: Partial<Staff>; login?: StaffLogin; access?: ReturnType<typeof useLogins> | null; onClose: () => void; onAnother?: (role: StaffRole) => void }) {
   const settings = useData(settingsOf);
   const rid = useData((s) => s.restaurant?.id);
+  const isNew = !staff.id;
+  const [id] = useState(() => staff.id ?? uid());
   const [name, setName] = useState(staff.name ?? '');
   const [role, setRole] = useState<StaffRole>(staff.role ?? 'waiter');
   const [color, setColor] = useState(staff.color ?? colors[Math.floor(Math.random() * colors.length)]);
   const [active, setActive] = useState(staff.active ?? true);
-  const [pin, setPin] = useState('');
+  // New people get a random PIN at once: one less thing to type, and never an easy one.
+  const [pin, setPin] = useState(() => (isNew ? randomPin() : ''));
+  const [showPin, setShowPin] = useState(isNew);
+  const [ownLogin, setOwnLogin] = useState(!!login);
   const [email, setEmail] = useState(login?.email ?? '');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [canSignIn, setCanSignIn] = useState(login?.enabled ?? true);
   const [enableDesk, setEnableDesk] = useState(true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [issued, setIssued] = useState<Issued | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  // The dialog takes focus when it opens; hand it to the name box straight after.
+  useEffect(() => { if (isNew) { const t = setTimeout(() => nameRef.current?.focus(), 30); return () => clearTimeout(t); } }, [isNew]);
   const deskOff = role === 'cashier' && !settings.features.cashierDesk;
   const [busy, run] = useAction();
-  const isNew = !staff.id;
   const hasPin = staff.id && access?.pins ? access.pins.has(staff.id) : undefined;
+  const online = !!access && !isDemo();
+  const newLogin = ownLogin && !login;
+
+  const check = () => {
+    const e: Record<string, string> = {};
+    if (!name.trim()) e.name = 'Enter a name.';
+    if ((isNew || pin) && !validPin(pin)) e.pin = 'Use exactly 4 digits.';
+    else if (pin && weakPin(pin)) e.pin = 'Too easy to guess. Tap the dice for a random PIN.';
+    if (online && ownLogin) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Enter a valid email.';
+      if (newLogin && !password) e.password = 'Set a password, or tap the dice to make one.';
+      else if (password && password.length < 8) e.password = 'Use at least 8 characters.';
+      else if (password && pin && password.includes(pin)) e.password = 'The password must not contain the PIN.';
+    }
+    setErrors(e);
+    return !Object.keys(e).length;
+  };
+
   const save = () => run(async () => {
-    if (!name.trim()) throw new Error('Enter a name.');
-    if ((isNew || pin) && !validPin(pin)) throw new Error('PIN must be exactly 4 digits.');
-    if (pin && /^(\d)\1{3}$|^(0123|1234|2345|3456|4567|5678|6789)$/.test(pin)) throw new Error('Choose a less obvious PIN.');
-    if (access && email.trim() && !login && !password) throw new Error('Set a password for this person’s sign-in.');
-    if (deskOff && !enableDesk) throw new Error('A cashier has no screens while the cashier desk is off. Turn it on or pick another role.');
-    const row: Record<string, unknown> & { id: string } = { id: staff.id ?? uid(), name: name.trim(), role, color, active };
-    if (pin) row.pin_hash = await hashPin(pin);
+    if (!check()) return;
+    if (deskOff && !enableDesk) { setErrors({ role: 'A cashier has no screens while the cashier desk is off. Turn it on or pick another role.' }); return; }
+    const pinHash = pin ? await hashPin(pin) : undefined;
+    const loginChange: LoginChange = !online ? { action: 'keep' }
+      : ownLogin ? { action: 'set', email: email.trim().toLowerCase(), password: password || undefined, enabled: canSignIn }
+        : login ? { action: 'remove' } : { action: 'keep' };
+    if (online) {
+      try {
+        await saveStaff(access!.rid, id, { name: name.trim(), role, color, active, pin: pin || undefined, pin_hash: pinHash, login: loginChange });
+      } catch (err) {
+        const code = (err as ApiError).code;
+        const field = code === 'email_in_use' ? 'email' : code === 'weak_password' || code === 'password_required' ? 'password' : code === 'weak_pin' || code === 'pin_required' ? 'pin' : '';
+        if (field) { setErrors({ [field]: (err as Error).message }); return; }
+        throw err;
+      }
+    }
+    // Show it here at once; the server already has it, so the sync is only a confirmation.
+    const row: Record<string, unknown> & { id: string } = { id, name: name.trim(), role, color, active };
+    if (pinHash) row.pin_hash = pinHash;
     if (isNew) Object.assign(row, { sort: 0, deleted: false });
     await saveRow('staff', row);
-    if (pin && rid && !isDemo()) {
-      await setServerPin(rid, row.id, pin).catch(() => { throw new Error('Saved, but the PIN could not reach the server. Connect to the internet and set the PIN again.'); });
-    }
-    if (pin) await access?.reload();
     if (deskOff && enableDesk && rid) await updateRestaurant(rid, { settings: { features: { ...settings.features, cashierDesk: true } } });
-    if (access) {
-      if (email.trim()) {
-        if (email.trim().toLowerCase() !== login?.email || password || canSignIn !== login?.enabled) {
-          const input = { kind: 'staff' as const, staff_id: row.id, email: email.trim(), password: password || undefined, enabled: canSignIn && active };
-          // A new person must reach the server before their sign-in can point at them.
-          if (isNew) await syncNow();
-          try { await saveLogin(access.rid, input); }
-          catch (e) {
-            if (!isNew || !/staff/i.test((e as Error).message)) throw e;
-            await new Promise((r) => setTimeout(r, 1500)); await syncNow(); await saveLogin(access.rid, input);
-          }
-        }
-      } else if (login) await deleteLogin(access.rid, login.id);
-      await access.reload();
-    }
-    onClose();
-  }, isNew ? 'Staff added' : 'Saved');
+    await access?.reload();
+    const loginSet = loginChange.action === 'set';
+    if (isNew || pin || (loginSet && password)) {
+      setIssued({ name: name.trim(), role, pin: pin || undefined, email: loginSet ? loginChange.email : undefined, password: loginSet ? password || undefined : undefined });
+    } else { toast('Saved'); onClose(); }
+  });
+
   const remove = () => run(async () => {
+    if (online && staff.id) await saveStaff(access!.rid, staff.id, { name: staff.name ?? name, role, color, active: false, login: login ? { action: 'remove' } : { action: 'keep' } });
     await saveRow('staff', { id: staff.id!, deleted: true, active: false });
-    if (login && access) { await deleteLogin(access.rid, login.id).catch(() => toast('The sign-in could not be removed. Try again online.', 'error')); await access.reload(); }
+    await access?.reload();
     onClose();
   }, 'Removed');
-  const roles: [StaffRole, string][] = [['waiter', 'Takes orders, sends KOTs' + (settings.permissions.waiter.generateBill ? ', can bill' : '')], ['kitchen', 'Kitchen display: sees orders, marks them cooking and ready'], ['cashier', settings.features.cashierDesk ? 'Bills and payments' : 'Turn on the cashier desk in Settings'], ['manager', 'Everything on the floor, not the owner dashboard']];
-  return <Modal title={isNew ? 'Add staff' : `Edit ${staff.name}`} onClose={onClose} footer={<>
-    {!isNew && <Btn variant="danger" onClick={remove}>Remove</Btn>}
-    <span className="grow" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="primary" busy={busy} onClick={save}>Save</Btn>
+
+  if (issued) return <IssuedCard issued={issued} isNew={isNew} onDone={onClose} onAnother={isNew && onAnother ? () => onAnother(issued.role) : undefined} />;
+
+  const roleHints: Record<StaffRole, string> = { waiter: 'Orders and KOTs' + (settings.permissions.waiter.generateBill ? ', bills' : ''), kitchen: 'Kitchen display', cashier: settings.features.cashierDesk ? 'Bills and payments' : 'Needs the cashier desk', manager: 'All floor screens' };
+  return <Modal className="staff-modal" title={isNew ? 'Add staff' : `Edit ${staff.name}`} subtitle={isNew ? 'Name, role, done. A PIN is ready for them.' : undefined} onClose={onClose} footer={<>
+    {!isNew && <Btn variant="danger" onClick={() => setConfirmRemove(true)}><Trash2 size={15} /> Remove</Btn>}
+    <span className="grow" /><Btn variant="ghost" onClick={onClose}>Cancel</Btn>
+    <Btn variant="primary" busy={busy} onClick={save}>{isNew ? <><UserPlus size={16} /> Add {name.trim().split(' ')[0] || 'person'}</> : 'Save'}</Btn>
   </>}>
-    <Field label="Name"><input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></Field>
-    <fieldset className="role-pick"><legend>Role</legend>
-      {roles.map(([r, hint]) => <label key={r} className={cx('opt', role === r && 'on')}><input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} /><span><b>{roleLabels[r]}</b><small>{hint}</small></span></label>)}
-    </fieldset>
-    {deskOff && <div className="alert warn"><span><b>The cashier desk is turned off.</b> A cashier has no screens without it.</span>
-      <Toggle checked={enableDesk} onChange={setEnableDesk} label="Turn on the cashier desk when I save" /></div>}
-    <Field label={isNew ? '4-digit PIN' : hasPin === false ? 'Set a 4-digit PIN (required to unlock)' : 'Change PIN'} hint={isNew ? 'Used to unlock the app on any device. Share it privately.' : hasPin === false ? 'This person can’t unlock the app until you set a PIN.' : 'Leave empty to keep the current PIN.'}>
-      <div className="row"><KeyRound size={16} className="muted" /><input inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="pin-input" placeholder="••••" /></div>
-    </Field>
-    {access && <fieldset className="signin-box"><legend><Mail size={14} /> Own sign-in (optional)</legend>
-      <p className="muted small">Lets {name || 'this person'} sign in on any phone or tablet with an email and password. They only get their role’s screens.</p>
-      <Field label="Email"><input type="email" autoComplete="off" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
-      {email.trim() && <>
-        <Field label={login ? 'New password' : 'Password'} hint={login ? 'Leave empty to keep it. Nobody can read a saved password.' : 'At least 8 characters.'}><input type="password" autoComplete="new-password" value={password} maxLength={128} onChange={(e) => setPassword(e.target.value)} /></Field>
-        <Toggle checked={canSignIn} onChange={setCanSignIn} label="Allow sign-in" hint={login?.locked ? 'Locked for 15 minutes after wrong passwords. Setting a new password unlocks it.' : 'Turn off to block this person at once.'} />
-      </>}
-    </fieldset>}
-    <Field label="Colour"><div className="swatches">{colors.map((c) => <button key={c} className={cx('swatch', color === c && 'on')} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />)}</div></Field>
-    {!isNew && <Toggle checked={active} onChange={setActive} label="Active" hint="Inactive staff cannot sign in." />}
+    <form className="staff-form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div className="sf-who">
+        <span className="avatar xl" style={{ background: color }}>{initials(name || '?')}</span>
+        <div className="sf-name">
+          <Field label="Name" error={errors.name}><input ref={nameRef} value={name} maxLength={80} autoComplete="off" placeholder="e.g. Riya Das" onChange={(e) => { setName(e.target.value); setErrors((x) => ({ ...x, name: '' })); }} /></Field>
+          <div className="swatches sm" role="radiogroup" aria-label="Colour">{colors.map((c) => <button type="button" key={c} role="radio" aria-checked={color === c} className={cx('swatch', color === c && 'on')} style={{ background: c }} onClick={() => setColor(c)} aria-label={`Colour ${c}`} />)}</div>
+        </div>
+      </div>
+
+      <div className="sf-roles" role="radiogroup" aria-label="Role">
+        {(['waiter', 'kitchen', 'cashier', 'manager'] as StaffRole[]).map((r) => { const Icon = roleIcons[r]; return <button type="button" key={r} role="radio" aria-checked={role === r} className={cx('sf-role', role === r && 'on')} onClick={() => { setRole(r); setErrors((x) => ({ ...x, role: '' })); }}>
+          <Icon size={20} /><b>{roleLabels[r]}</b><small>{roleHints[r]}</small></button>; })}
+      </div>
+      {errors.role && <p className="field-error">{errors.role}</p>}
+      {deskOff && <div className="alert warn"><span><b>The cashier desk is off.</b> A cashier has no screens without it.</span>
+        <Toggle checked={enableDesk} onChange={setEnableDesk} label="Turn it on when I save" /></div>}
+
+      <Field label={isNew ? 'PIN' : hasPin === false ? 'PIN (not set yet)' : 'New PIN'} error={errors.pin}
+        hint={isNew ? 'Unlocks the app on any device. You can change it.' : hasPin === false ? 'They can’t unlock the app until you set one.' : 'Leave empty to keep the current PIN.'}>
+        <div className="secret-row">
+          <input className="pin-input" inputMode="numeric" autoComplete="off" maxLength={4} type={showPin ? 'text' : 'password'} value={pin} placeholder="••••"
+            onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setErrors((x) => ({ ...x, pin: '' })); }} aria-label="PIN" />
+          <button type="button" className="icon-btn" aria-label={showPin ? 'Hide PIN' : 'Show PIN'} onClick={() => setShowPin(!showPin)}>{showPin ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+          <button type="button" className="icon-btn" aria-label="Random PIN" title="Random PIN" onClick={() => { setPin(randomPin()); setShowPin(true); setErrors((x) => ({ ...x, pin: '' })); }}><Dices size={16} /></button>
+        </div>
+      </Field>
+
+      {online && <div className={cx('sf-login', ownLogin && 'on')}>
+        <Toggle checked={ownLogin} onChange={(v) => { setOwnLogin(v); setErrors({}); }} label={<><Smartphone size={15} /> Sign in on their own phone</>}
+          hint={ownLogin ? 'They sign in once with this email and stay signed in. Only their role’s screens open.' : 'Optional. Without it they use a shared tablet and their PIN.'} />
+        {ownLogin && <div className="sf-login-fields">
+          <Field label="Email" error={errors.email}><input type="email" autoComplete="off" value={email} maxLength={200} placeholder="name@gmail.com" onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: '' })); }} /></Field>
+          <Field label={login ? 'New password' : 'Password'} error={errors.password} hint={login ? 'Leave empty to keep it. Nobody can read a saved password.' : 'At least 8 characters. Tap the dice for a strong one.'}>
+            <div className="secret-row">
+              <input type={showPw ? 'text' : 'password'} autoComplete="new-password" value={password} maxLength={128} onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: '' })); }} />
+              <button type="button" className="icon-btn" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)}>{showPw ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+              <button type="button" className="icon-btn" aria-label="Random password" title="Strong random password" onClick={() => { setPassword(randomPassword()); setShowPw(true); setErrors((x) => ({ ...x, password: '' })); }}><Dices size={16} /></button>
+            </div>
+          </Field>
+          {login && <Toggle checked={canSignIn} onChange={setCanSignIn} label="Allow sign-in" hint={login.locked ? 'Locked for 15 minutes after wrong passwords. A new password unlocks it.' : 'Turn off to block them at once.'} />}
+        </div>}
+      </div>}
+
+      {!isNew && <Toggle checked={active} onChange={setActive} label="Active" hint="Inactive staff can’t unlock or sign in." />}
+      <button type="submit" hidden />
+    </form>
+    {confirmRemove && <Confirm danger title={`Remove ${staff.name}?`} body="They can no longer unlock the app or sign in. Their past orders and bills stay." confirm="Remove" onConfirm={remove} onClose={() => setConfirmRemove(false)} />}
+  </Modal>;
+}
+
+function IssuedCard({ issued, isNew, onDone, onAnother }: { issued: Issued; isNew: boolean; onDone: () => void; onAnother?: () => void }) {
+  const restaurant = useData((s) => s.restaurant?.name ?? 'AscelTable');
+  const [copied, setCopied] = useState(false);
+  const link = `${location.origin}/app`;
+  const text = [`${restaurant} on AscelTable`, `Name: ${issued.name} (${roleLabels[issued.role]})`, issued.pin && `PIN: ${issued.pin}`,
+    issued.email && `Sign in: ${link}`, issued.email && `Email: ${issued.email}`, issued.password && `Password: ${issued.password}`].filter(Boolean).join('\n');
+  const copy = async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const share = async () => { try { await navigator.share({ title: `${restaurant} sign-in`, text }); } catch { /* closed */ } };
+  return <Modal className="staff-modal" title={isNew ? `${issued.name} is ready` : 'Saved'} onClose={onDone} footer={<>
+    {onAnother && <Btn variant="ghost" onClick={onAnother}><UserPlus size={16} /> Add another</Btn>}
+    <span className="grow" /><Btn variant="primary" onClick={onDone}>Done</Btn>
+  </>}>
+    <div className="issued">
+      <span className="issued-check"><Check size={22} /></span>
+      <p>Give these to {issued.name.split(' ')[0]} in person or in a private message. <b>You won’t see them again</b>; you can always set new ones.</p>
+      <dl className="issued-list">
+        <div><dt>Role</dt><dd>{roleLabels[issued.role]}</dd></div>
+        {issued.pin && <div><dt>PIN</dt><dd className="mono big">{issued.pin}</dd></div>}
+        {issued.email && <div><dt>Email</dt><dd>{issued.email}</dd></div>}
+        {issued.password && <div><dt>Password</dt><dd className="mono">{issued.password}</dd></div>}
+        {issued.email && <div><dt>Sign in at</dt><dd>{link.replace(/^https?:\/\//, '')}</dd></div>}
+      </dl>
+      <div className="issued-actions">
+        <Btn onClick={copy}>{copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy</>}</Btn>
+        {'share' in navigator && <Btn onClick={share}><Share2 size={15} /> Share</Btn>}
+      </div>
+    </div>
   </Modal>;
 }
 
@@ -208,7 +301,7 @@ function PinModal({ staff, rid, onClose }: { staff: Staff; rid: string; onClose:
   const [busy, run] = useAction();
   const save = () => run(async () => {
     if (!validPin(pin)) throw new Error('PIN must be exactly 4 digits.');
-    if (/^(\d)\1{3}$|^(0123|1234|2345|3456|4567|5678|6789)$/.test(pin)) throw new Error('Choose a less obvious PIN.');
+    if (weakPin(pin)) throw new Error('That PIN is too easy to guess. Pick another.');
     if (pin !== again) throw new Error('The two PINs don’t match.');
     await saveRow('staff', { id: staff.id, pin_hash: await hashPin(pin) });
     await setServerPin(rid, staff.id, pin);

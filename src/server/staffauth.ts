@@ -44,6 +44,9 @@ export const passwordProblem = (pw: string) =>
     : pw.length > 128 ? 'That password is too long.'
       : /^(.)\1+$/.test(pw) || /^(12345678|password|qwertyui)/i.test(pw) ? 'Choose a less obvious password.' : null;
 
+/** PINs anyone could guess first: repeated digits, runs up or down, and a few very common ones. */
+export const weakPin = (pin: string) => /^(\d)\1{3}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin) || ['1212', '1122', '6969', '1004', '2000', '2580', '0852'].includes(pin);
+
 export const pinMac = (env: AppEnv, staffId: string, pin: string) => hashToken(env, `pin:${staffId}:${pin}`);
 
 export function sameText(a: string, b: string) {

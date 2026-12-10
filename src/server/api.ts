@@ -7,7 +7,7 @@ import {
   requireMember, verifyClerk, verifyDevice, type ClerkUser, type DeviceAuth,
 } from './auth';
 import { authorize, entityList, validateRow, type Actor, type Rejection } from './authorize';
-import { checkPassword, hashPassword, issueStaffToken, STAFF_KEEP_HOURS, passwordProblem, pinMac, sameText, verifyStaffToken } from './staffauth';
+import { checkPassword, hashPassword, issueStaffToken, STAFF_KEEP_HOURS, passwordProblem, pinMac, sameText, verifyStaffToken, weakPin } from './staffauth';
 import { normalizeSettings } from '../lib/settings';
 import { checkTarget, newQrCode } from '../lib/qr';
 import type { ActorRole, Entity, Settings, StaffRole } from '../lib/types';
@@ -282,8 +282,52 @@ route('POST', '/restaurants/:rid/staff/:sid/pin', async (c) => {
   const { m } = await requireStaffAdmin(c);
   if (!uuid.safeParse(c.params.sid).success) throw new Fault(400, 'Unknown staff member.');
   const input = await body(c, z.object({ pin: z.string().regex(/^\d{4}$/, 'PIN must be exactly 4 digits.') }), 1_000);
+  if (weakPin(input.pin)) throw new Fault(400, 'That PIN is too easy to guess. Pick another.', 'weak_pin');
   await rpc(c.env, 'app_pin_set', { p_restaurant: m.restaurant_id, p_staff: c.params.sid, p_mac: await pinMac(c.env, c.params.sid, input.pin) });
   return json({ ok: true });
+});
+
+// One request saves the person, their PIN and their own sign-in together, or nothing at all.
+const staffSave = z.object({
+  name: z.string().trim().min(1, 'Enter a name.').max(80),
+  role: z.enum(['waiter', 'kitchen', 'cashier', 'manager']),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i).default('#52644e'),
+  active: z.boolean().default(true),
+  pin: z.string().regex(/^\d{4}$/, 'PIN must be exactly 4 digits.').optional(),
+  pin_hash: z.string().max(300).regex(/^p1\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/).optional(),
+  login: z.discriminatedUnion('action', [
+    z.object({ action: z.literal('keep') }),
+    z.object({ action: z.literal('remove') }),
+    z.object({ action: z.literal('set'), email, password: z.string().max(128).optional(), enabled: z.boolean().default(true) }),
+  ]).default({ action: 'keep' }),
+});
+route('PUT', '/restaurants/:rid/staff/:sid', async (c) => {
+  const { user, m } = await requireStaffAdmin(c);
+  const sid = uuid.safeParse(c.params.sid);
+  if (!sid.success) throw new Fault(400, 'Unknown staff member.');
+  const input = await body(c, staffSave, 6_000);
+  if (input.pin && weakPin(input.pin)) throw new Fault(400, 'That PIN is too easy to guess. Pick another.', 'weak_pin');
+  if (!!input.pin !== !!input.pin_hash) throw new Fault(400, 'Send the PIN again.');
+  const login = input.login;
+  if (login.action === 'set' && login.password) {
+    const problem = passwordProblem(login.password)
+      ?? (login.email.split('@')[0].length >= 4 && login.password.toLowerCase().includes(login.email.split('@')[0]) ? 'The password must not contain the email name.' : null)
+      ?? (input.pin && login.password.includes(input.pin) ? 'The password must not contain the PIN.' : null);
+    if (problem) throw new Fault(400, problem, 'weak_password');
+  }
+  const saved = await rpc<{ id: string; created: boolean; login_id: string | null }>(c.env, 'app_staff_save', {
+    p_restaurant: m.restaurant_id, p_id: sid.data, p_name: input.name, p_role: input.role, p_color: input.color, p_active: input.active,
+    p_pin_hash: input.pin_hash ?? null, p_mac: input.pin ? await pinMac(c.env, sid.data, input.pin) : null,
+    p_login: login.action, p_email: login.action === 'set' ? login.email : null,
+    p_hash: login.action === 'set' && login.password ? await hashPassword(c.env, login.password) : null,
+    p_login_enabled: login.action === 'set' ? login.enabled : false, p_by: user.id,
+  });
+  await forgetContext(c.env, m.restaurant_id);
+  notify(c, m.restaurant_id, 0, 'owner', ['staff']);
+  c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'security', p_kind: saved.created ? 'staff.created' : 'staff.saved', p_restaurant: m.restaurant_id, p_detail: {
+    staff_id: sid.data, role: input.role, active: input.active, pin_changed: !!input.pin, login: login.action, password_changed: login.action === 'set' && !!login.password, by: user.id,
+  } }).catch(() => undefined));
+  return json(saved, saved.created ? 201 : 200);
 });
 
 route('GET', '/device', async (c) => {

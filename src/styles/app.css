@@ -655,3 +655,44 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .install-hint{position:fixed;top:var(--hint-top,90px);right:var(--hint-right,12px);z-index:1000}
 .install-arrow{right:var(--arrow-r,56px)}
 @media (max-width:640px){.install-hint{right:12px}.install-arrow{right:auto}}
+
+/* ---------- Add / edit staff ---------- */
+.staff-modal .modal-body{max-width:560px}
+.staff-form{display:grid;gap:14px}
+.staff-form .field{margin-bottom:0}
+.sf-who{display:flex;gap:14px;align-items:flex-start}
+.avatar.xl{width:60px;height:60px;font-size:1.25rem;margin-top:22px;transition:background .2s}
+.sf-name{flex:1;display:grid;gap:10px;min-width:0}
+.swatches.sm{gap:6px}.swatches.sm .swatch{width:24px;height:24px;border-width:2px}
+.sf-roles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sf-role{display:grid;justify-items:start;gap:3px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.sf-role:active{transform:scale(.98)}
+.sf-role svg{color:var(--muted);margin-bottom:4px}
+.sf-role b{font-size:.92rem}.sf-role small{font-size:.74rem;color:var(--muted);line-height:1.3}
+.sf-role.on{border-color:var(--brand,#263c31);background:color-mix(in srgb,var(--brand,#263c31) 8%,var(--surface));box-shadow:0 0 0 1px var(--brand,#263c31) inset}
+.sf-role.on svg{color:var(--brand,#263c31)}
+.secret-row{display:flex;gap:6px;align-items:center}
+.secret-row input{flex:1;min-width:0}
+.secret-row .icon-btn{flex-shrink:0;width:40px;height:40px;border:1px solid var(--line);border-radius:10px}
+.secret-row .pin-input{letter-spacing:.5em;font-size:1.15rem;font-variant-numeric:tabular-nums;max-width:170px}
+.sf-login{border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:background .2s}
+.sf-login.on{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.sf-login .toggle span,.sf-login label b{display:inline-flex;align-items:center;gap:6px}
+.sf-login-fields{display:grid;gap:12px;margin-top:12px}
+.issued{display:grid;gap:14px;justify-items:center;text-align:center}
+.issued-check{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#c6e0ae;color:#101e18;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.issued p{color:var(--muted);line-height:1.5;margin:0;max-width:40ch}
+.issued-list{width:100%;margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left}
+.issued-list div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.issued-list div:first-child{border-top:0}
+.issued-list dt{color:var(--muted);font-size:.85rem}
+.issued-list dd{margin:0;font-weight:600;word-break:break-all;text-align:right}
+.issued-list .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.issued-list .big{font-size:1.3rem;letter-spacing:.3em}
+.issued-actions{display:flex;gap:8px}
+@media (max-width:640px){
+  .sf-roles{grid-template-columns:repeat(2,1fr)}
+  .avatar.xl{width:48px;height:48px;font-size:1rem}
+  .secret-row .pin-input{max-width:none}
+}
