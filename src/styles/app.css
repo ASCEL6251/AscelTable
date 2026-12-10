@@ -571,3 +571,8 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 @keyframes hint-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .ios-steps{display:grid;gap:10px;padding-left:20px;line-height:1.5}.ios-steps svg{vertical-align:-2px}
 @media (max-width:640px){.tb-install{padding:0 10px}.tb-install span{display:none}.install-hint{right:-90px;width:min(290px,calc(100vw - 24px))}.install-arrow{right:102px}}
+
+.no-access{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 0,#e8eedb,transparent 55%),#f6f4ea}
+.no-access-card{max-width:440px;width:100%;display:grid;justify-items:center;gap:12px;text-align:center;padding:32px 26px;border-radius:16px;background:#fffef7;border:1px solid #e3e3d3;box-shadow:0 18px 40px #101e1812}
+.no-access-card .avatar{width:58px;height:58px;font-size:1.15rem}.no-access-card h1{font-size:1.35rem;letter-spacing:-.03em}.no-access-card p{color:var(--muted);line-height:1.55}
+.no-access-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}.no-access .btn-primary{background:#263c31;border-color:#263c31}

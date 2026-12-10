@@ -88,7 +88,22 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
     return () => { clearTimeout(t); for (const e of ['pointerdown', 'keydown']) removeEventListener(e, reset); };
   }, [settings.lockAfterMinutes, actor.kind]);
 
-  if (!nav.length) return <div className="splash"><p>Your role has nothing to do on this device. Ask the owner to check permissions.</p><button className="btn btn-soft" onClick={lock}>Switch user</button></div>;
+  if (!nav.length) {
+    const why = role === 'cashier' && !settings.features.cashierDesk ? `The cashier desk is turned off for ${restaurant.name}. The owner can turn it on in Settings, or give you another role in Staff.`
+      : role === 'kitchen' && !settings.features.kitchenDisplay ? `The kitchen display is turned off for ${restaurant.name}. The owner can turn it on in Settings.`
+      : mode === 'kitchen' ? 'This device is set up as a kitchen display, and your role does not use it.'
+      : `Your role (${roleLabels[role]}) has no screens turned on here. The owner can change your permissions in Settings.`;
+    return <div className="no-access"><div className="no-access-card">
+      <span className="avatar" style={{ background: actor.color }}>{initials(actor.name)}</span>
+      <h1>Nothing to open yet, {actor.name.split(' ')[0]}</h1>
+      <p>{why}</p>
+      <div className="no-access-actions">
+        <button className="btn btn-primary" onClick={() => location.reload()}><RefreshCw size={16} /> Check again</button>
+        <button className="btn btn-soft" onClick={lock}><Lock size={16} /> Switch user</button>
+        <button className="btn btn-soft" onClick={() => { clearStaffTokens(); lock(); }}><LogOut size={16} /> Sign out</button>
+      </div>
+    </div></div>;
+  }
 
   const current = nav.find((n) => n.view === view);
 

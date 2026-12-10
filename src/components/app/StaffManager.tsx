@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Lock, Mail, Pencil, Plus, ShieldCheck, Store, Trash2, Users } from 'lucide-react';
 import { isDemo } from '../../client/api';
+import { syncNow } from '../../client/sync';
 import { saveRow } from '../../client/actions';
 import { hashPin, useSession, validPin } from '../../client/session';
 import { deleteLogin, listLogins, saveLogin, setServerPin, type StaffLogin } from '../../client/staffAccess';
@@ -132,6 +133,8 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
   const [email, setEmail] = useState(login?.email ?? '');
   const [password, setPassword] = useState('');
   const [canSignIn, setCanSignIn] = useState(login?.enabled ?? true);
+  const [enableDesk, setEnableDesk] = useState(true);
+  const deskOff = role === 'cashier' && !settings.features.cashierDesk;
   const [busy, run] = useAction();
   const isNew = !staff.id;
   const hasPin = staff.id && access?.pins ? access.pins.has(staff.id) : undefined;
@@ -140,6 +143,7 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
     if ((isNew || pin) && !validPin(pin)) throw new Error('PIN must be exactly 4 digits.');
     if (pin && /^(\d)\1{3}$|^(0123|1234|2345|3456|4567|5678|6789)$/.test(pin)) throw new Error('Choose a less obvious PIN.');
     if (access && email.trim() && !login && !password) throw new Error('Set a password for this person’s sign-in.');
+    if (deskOff && !enableDesk) throw new Error('A cashier has no screens while the cashier desk is off. Turn it on or pick another role.');
     const row: Record<string, unknown> & { id: string } = { id: staff.id ?? uid(), name: name.trim(), role, color, active };
     if (pin) row.pin_hash = await hashPin(pin);
     if (isNew) Object.assign(row, { sort: 0, deleted: false });
@@ -148,9 +152,19 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
       await setServerPin(rid, row.id, pin).catch(() => { throw new Error('Saved, but the PIN could not reach the server. Connect to the internet and set the PIN again.'); });
     }
     if (pin) await access?.reload();
-    if (access && !isNew) {
+    if (deskOff && enableDesk && rid) await updateRestaurant(rid, { settings: { features: { ...settings.features, cashierDesk: true } } });
+    if (access) {
       if (email.trim()) {
-        if (email.trim().toLowerCase() !== login?.email || password || canSignIn !== login?.enabled) await saveLogin(access.rid, { kind: 'staff', staff_id: row.id, email: email.trim(), password: password || undefined, enabled: canSignIn && active });
+        if (email.trim().toLowerCase() !== login?.email || password || canSignIn !== login?.enabled) {
+          const input = { kind: 'staff' as const, staff_id: row.id, email: email.trim(), password: password || undefined, enabled: canSignIn && active };
+          // A new person must reach the server before their sign-in can point at them.
+          if (isNew) await syncNow();
+          try { await saveLogin(access.rid, input); }
+          catch (e) {
+            if (!isNew || !/staff/i.test((e as Error).message)) throw e;
+            await new Promise((r) => setTimeout(r, 1500)); await syncNow(); await saveLogin(access.rid, input);
+          }
+        }
       } else if (login) await deleteLogin(access.rid, login.id);
       await access.reload();
     }
@@ -170,10 +184,12 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
     <fieldset className="role-pick"><legend>Role</legend>
       {roles.map(([r, hint]) => <label key={r} className={cx('opt', role === r && 'on')}><input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} /><span><b>{roleLabels[r]}</b><small>{hint}</small></span></label>)}
     </fieldset>
+    {deskOff && <div className="alert warn"><span><b>The cashier desk is turned off.</b> A cashier has no screens without it.</span>
+      <Toggle checked={enableDesk} onChange={setEnableDesk} label="Turn on the cashier desk when I save" /></div>}
     <Field label={isNew ? '4-digit PIN' : hasPin === false ? 'Set a 4-digit PIN (required to unlock)' : 'Change PIN'} hint={isNew ? 'Used to unlock the app on any device. Share it privately.' : hasPin === false ? 'This person can’t unlock the app until you set a PIN.' : 'Leave empty to keep the current PIN.'}>
       <div className="row"><KeyRound size={16} className="muted" /><input inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="pin-input" placeholder="••••" /></div>
     </Field>
-    {access && !isNew && <fieldset className="signin-box"><legend><Mail size={14} /> Own sign-in (optional)</legend>
+    {access && <fieldset className="signin-box"><legend><Mail size={14} /> Own sign-in (optional)</legend>
       <p className="muted small">Lets {name || 'this person'} sign in on any phone or tablet with an email and password. They only get their role’s screens.</p>
       <Field label="Email"><input type="email" autoComplete="off" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
       {email.trim() && <>
@@ -181,7 +197,6 @@ export function StaffEditor({ staff, login, access, onClose }: { staff: Partial<
         <Toggle checked={canSignIn} onChange={setCanSignIn} label="Allow sign-in" hint={login?.locked ? 'Locked for 15 minutes after wrong passwords. Setting a new password unlocks it.' : 'Turn off to block this person at once.'} />
       </>}
     </fieldset>}
-    {isNew && access && <p className="muted small">After saving, open this person again to give them their own sign-in email.</p>}
     <Field label="Colour"><div className="swatches">{colors.map((c) => <button key={c} className={cx('swatch', color === c && 'on')} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />)}</div></Field>
     {!isNew && <Toggle checked={active} onChange={setActive} label="Active" hint="Inactive staff cannot sign in." />}
   </Modal>;
