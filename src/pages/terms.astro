@@ -1,0 +1,46 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+export const prerender = true;
+const contact = 'ascelstack.servise@gmail.com';
+---
+<LegalPage title="Terms of service" description="The terms for using AscelTable." updated="10 December 2026">
+  <p>These terms apply to your use of AscelTable (asceltable.com), a service run by ASCELSTACK. By creating an account or using the service you agree to them.</p>
+
+  <h2>Your account</h2>
+  <ul>
+    <li>You must give accurate details and keep your sign-in secure.</li>
+    <li>You are responsible for the staff you invite to your restaurant workspace and what they do in it.</li>
+    <li>You must be at least 18, or the age of majority where you live, to create an account.</li>
+  </ul>
+
+  <h2>Plans and payment</h2>
+  <ul>
+    <li>AscelTable Pro costs ₹699 per month or ₹8,000 per year, plus applicable taxes. Prices shown at checkout apply.</li>
+    <li>Subscriptions renew for the same period unless you cancel before renewal. Cancelling stops future charges; the current period stays active until it ends.</li>
+    <li>Fees already paid are not refunded, except where the law requires it.</li>
+  </ul>
+
+  <h2>Your data</h2>
+  <p>You own the data you put into AscelTable. You give us permission to store and process it only to provide the service, as described in our <a href="/privacy">privacy policy</a>. If you record customer details, you are responsible for having a lawful reason to do so.</p>
+
+  <h2>Acceptable use</h2>
+  <p>Do not use AscelTable to break the law, to send spam, to try to access other restaurants' data, or to disrupt or reverse-engineer the service. We may suspend accounts that do.</p>
+
+  <h2>Availability</h2>
+  <p>We work to keep AscelTable available and your data safe, and the app keeps working offline during short outages. The service is provided "as is"; we do not promise it will be uninterrupted or error-free.</p>
+
+  <h2>Liability</h2>
+  <p>To the extent the law allows, ASCELSTACK is not liable for indirect or consequential losses, such as lost profits or revenue. Our total liability is limited to the fees you paid in the 12 months before the claim.</p>
+
+  <h2>Ending the service</h2>
+  <p>You can stop using AscelTable and ask us to delete your account at any time. We may end or suspend access if you break these terms. You can export or request a copy of your data before your account is deleted.</p>
+
+  <h2>Changes</h2>
+  <p>We may update these terms. We will post changes here and, for significant changes, notify account owners by email.</p>
+
+  <h2>Governing law</h2>
+  <p>These terms are governed by the laws of India.</p>
+
+  <h2>Contact</h2>
+  <p><a href={`mailto:${contact}`}>{contact}</a></p>
+</LegalPage>

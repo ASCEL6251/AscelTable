@@ -1,0 +1,52 @@
+---
+import LegalPage from '../components/LegalPage.astro';
+export const prerender = true;
+const contact = 'ascelstack.servise@gmail.com';
+---
+<LegalPage title="Privacy policy" description="How AscelTable collects, uses and protects personal data." updated="10 December 2026">
+  <p>AscelTable (asceltable.com) is a restaurant operations service run by ASCELSTACK. This policy explains what personal data we handle when restaurants and their staff use AscelTable, and when guests order through a table QR code.</p>
+
+  <h2>Data we collect</h2>
+  <ul>
+    <li><strong>Account data.</strong> When you sign up we receive your name, email address and whether it is verified. If you sign in with Google, Google shares only your name, email address and profile picture with us.</li>
+    <li><strong>Restaurant data.</strong> The details you enter: restaurant name, floor plans, tables, menus, prices, staff names and roles, orders, bills and payments recorded at your counter.</li>
+    <li><strong>Customer details you record.</strong> Staff may add a customer's name and phone number to an order or bill, for example for takeaway. The restaurant decides whether to collect this.</li>
+    <li><strong>Guest ordering.</strong> Guests who scan a table QR code can browse the menu and place orders without an account. We store the order and a random device identifier so the guest can follow their order.</li>
+    <li><strong>Technical data.</strong> IP address, browser type and request logs, used for security, rate limiting and fixing errors.</li>
+  </ul>
+
+  <h2>How we use it</h2>
+  <ul>
+    <li>To provide the service: sign-in, running your restaurant workspace, syncing devices and showing guests their order status.</li>
+    <li>To keep the service secure and prevent abuse.</li>
+    <li>To manage your subscription and contact you about your account.</li>
+  </ul>
+  <p>We do not sell personal data and we do not use it for advertising.</p>
+
+  <h2>Service providers</h2>
+  <p>We use these providers to run AscelTable. They process data on our behalf:</p>
+  <ul>
+    <li><strong>Clerk</strong>: sign-in and account management.</li>
+    <li><strong>Cloudflare</strong>: hosting, networking and security.</li>
+    <li><strong>InsForge</strong>: database hosting.</li>
+    <li><strong>Google</strong>: only if you choose "Continue with Google".</li>
+  </ul>
+
+  <h2>Data stored on your device</h2>
+  <p>AscelTable works offline, so the app keeps a copy of your restaurant data in your browser's local storage until it syncs. Sign-in uses essential cookies. We do not use advertising or tracking cookies.</p>
+
+  <h2>Retention</h2>
+  <p>We keep account and restaurant data while your account is active. If you ask us to delete your account, we delete or anonymise your data within 30 days, except records we must keep by law, such as billing records.</p>
+
+  <h2>Your rights</h2>
+  <p>You can ask to access, correct or delete your personal data, or withdraw consent, by emailing <a href={`mailto:${contact}`}>{contact}</a>. Restaurants control the customer details they record; guests should contact the restaurant first.</p>
+
+  <h2>Security</h2>
+  <p>Data is encrypted in transit. Access to restaurant data is limited to that restaurant's authorised staff, and administrative access is restricted to verified ASCELSTACK staff.</p>
+
+  <h2>Changes</h2>
+  <p>We will post changes to this policy on this page and update the date above.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about privacy: <a href={`mailto:${contact}`}>{contact}</a>.</p>
+</LegalPage>
