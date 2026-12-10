@@ -6,8 +6,8 @@ import ServiceStory from '../components/ServiceStory.astro';
 import '../styles/landing.css';
 import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, ChefHat, Play } from 'lucide-react';
 const demo=false;
-const runtime='2:13';
-const chapters: [number, string, string][] = [[7, 'Three devices', 'One live restaurant'], [13, 'Shift starts', 'Kitchen and waiter sign in'], [26, 'Take the order', 'Seat T3, add dishes'], [58, 'Kitchen', 'Ticket lands, cook, ready'], [77, 'Serve', 'Floor sees food is up'], [87, 'Bill & pay', 'Cashier settles by UPI'], [116, 'Owner', 'Live dashboard']];
+const runtime='3:01';
+const chapters: [number, string, string][] = [[7, 'Four devices', 'One live restaurant'], [13, 'Shift starts', 'Kitchen and waiter sign in'], [26, 'Waiter takes order', 'Seat T3, add dishes'], [58, 'Kitchen', 'Ticket lands, cook, ready'], [81, 'Serve', 'Floor sees food is up'], [92, 'Guest orders', 'Scan the table QR'], [113, 'Confirm & track', 'Waiter confirms, guest follows'], [136, 'Bill & pay', 'Cashier settles by UPI'], [165, 'Owner', 'Live dashboard']];
 ---
 <Shell title="AscelTable · A better-run dining room" theme="marketing">
   <SiteNav/>
@@ -22,8 +22,8 @@ const chapters: [number, string, string][] = [[7, 'Three devices', 'One live res
         </div>
         <figure class="watch-frame" data-reveal>
           <video id="service-video" playsinline preload="none" poster="/media/service-demo-poster.webp?v=3" width="1920" height="1080">
-            <source src="/media/service-demo.mp4?v=4" type="video/mp4"/>
-            Your browser can’t play this video. <a href="/media/service-demo.mp4?v=4">Download it</a> instead.
+            <source src="/media/service-demo.mp4?v=5" type="video/mp4"/>
+            Your browser can’t play this video. <a href="/media/service-demo.mp4?v=5">Download it</a> instead.
           </video>
           <button class="watch-play" type="button" aria-label="Play the service walkthrough"><span><Play size={34}/></span><b>Play the walkthrough</b><small>{runtime} · narrated, turn your sound on</small></button>
         </figure>
