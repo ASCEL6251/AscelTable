@@ -8,6 +8,10 @@ const { mode } = Astro.props;
   <main class="auth-page">
     <div class="auth-box">
       <a href="/" class="brand-row"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
+      {mode === 'in' && <nav class="sign-tabs auth-tabs" aria-label="Who is signing in">
+        <a class="on" aria-current="page" href="/sign-in?redirect_url=/app">Owner</a>
+        <a href="/app?staff">Restaurant &amp; staff</a>
+      </nav>}
       <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading secure sign {mode}…</p></div>
     </div>
   </main>

@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Building2, KeyRound, LogIn, Plus, Smartphone, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, KeyRound, LogIn, Mail, Plus, ShieldCheck, Smartphone, Store, UserPlus } from 'lucide-react';
 import { api } from '../../client/api';
+import { rememberStaff, saveStaffToken, signInStaff } from '../../client/session';
+import { staffLogin } from '../../client/staffAccess';
 import type { ClerkLike } from '../../client/clerk';
 import type { DeviceSession, Me } from '../../lib/types';
-import { Btn, Field, toast, useAction } from './ui';
+import { Btn, cx, Field, toast, useAction } from './ui';
 
 export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { clerk: ClerkLike | null; me: Me | null; refreshMe: () => Promise<Me | null>; onDevice: (d: DeviceSession) => Promise<void>; notice?: string; onReset?: () => void }) {
   const params = new URLSearchParams(location.search);
   const [code, setCode] = useState(params.get('code') ?? '');
   const [name, setName] = useState('');
   const [creating, setCreating] = useState(false);
+  const [tab, setTab] = useState<'owner' | 'staff'>(params.has('staff') || params.has('code') ? 'staff' : 'owner');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, run] = useAction();
   const signedIn = !!clerk?.user;
 
@@ -20,6 +25,15 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
     history.replaceState(null, '', '/app');
     await onDevice(device);
     toast(`Paired with ${device.restaurant_name}`);
+  });
+  const loginStaff = () => run(async () => {
+    const { device, staff } = await staffLogin(email.trim(), password);
+    history.replaceState(null, '', '/app');
+    // Saved before switching devices: switching may reload the page.
+    if (staff) { saveStaffToken(staff.id, { token: staff.token, expires_at: staff.expires_at }); rememberStaff(staff); }
+    await onDevice(device);
+    if (staff) { signInStaff(staff); toast(`Signed in as ${staff.name}`); }
+    else toast(`Signed in to ${device.restaurant_name}`);
   });
   const useHere = (restaurantId: string) => run(async () => {
     const { device } = await api<{ device: DeviceSession }>(`/restaurants/${restaurantId}/devices`, { method: 'POST', auth: 'clerk', body: { name: deviceLabel(), mode: 'any' } });
@@ -60,22 +74,34 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
         <button className="link small" onClick={() => clerk?.signOut({ redirectUrl: '/app' })}>Sign out of {me.user.email}</button>
       </section> : <section className="welcome-section">
         <h1>Run your restaurant, <i>even offline.</i></h1>
-        <p className="lede">Owners sign in to set up the business. Staff tablets and phones join with a pairing code.</p>
-        <div className="welcome-actions">
-          <a className="btn btn-primary btn-lg" href="/sign-up?redirect_url=/app"><UserPlus size={18} /> Create owner account</a>
-          <a className="btn btn-soft btn-lg" href="/sign-in?redirect_url=/app"><LogIn size={18} /> Owner sign in</a>
+        <div className="sign-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'owner'} className={cx(tab === 'owner' && 'on')} onClick={() => setTab('owner')}><ShieldCheck size={16} /> Owner</button>
+          <button role="tab" aria-selected={tab === 'staff'} className={cx(tab === 'staff' && 'on')} onClick={() => setTab('staff')}><Store size={16} /> Restaurant &amp; staff</button>
         </div>
-        {!clerk && !navigator.onLine && <p className="fine">You are offline. Signing in needs a connection; a paired device keeps working offline.</p>}
+        {tab === 'owner' ? <>
+          <p className="lede">The owner account controls the menu, staff, devices, reports and subscription.</p>
+          <div className="welcome-actions">
+            <a className="btn btn-primary btn-lg" href="/sign-up?redirect_url=/app"><UserPlus size={18} /> Create owner account</a>
+            <a className="btn btn-soft btn-lg" href="/sign-in?redirect_url=/app"><LogIn size={18} /> Owner sign in</a>
+          </div>
+        </> : <>
+          <p className="lede">Use the restaurant sign-in or your own staff sign-in from the owner. You only see the screens for your role.</p>
+          <form className="staff-login" onSubmit={(e) => { e.preventDefault(); void loginStaff(); }}>
+            <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@restaurant.com" required maxLength={200} /></Field>
+            <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={128} /></Field>
+            <Btn variant="primary" size="lg" type="submit" busy={busy} disabled={!email.includes('@') || !password}><Mail size={18} /> Sign in</Btn>
+          </form>
+          <div className="pair-box">
+            <h2><Smartphone size={18} /> Or pair with a code</h2>
+            <p>In <b>Settings → Devices</b>, the owner creates a code for this tablet or phone.</p>
+            <form className="pair-form" onSubmit={(e) => { e.preventDefault(); void pair(); }}>
+              <input id="pair-code" className="code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX" maxLength={9} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} aria-label="Pairing code" />
+              <Btn variant="soft" type="submit" busy={busy} disabled={code.replace(/[^A-Z0-9]/g, '').length !== 8}><KeyRound size={16} /> Pair</Btn>
+            </form>
+          </div>
+        </>}
+        {!clerk && !navigator.onLine && <p className="fine">You are offline. Signing in needs a connection; a signed-in device keeps working offline.</p>}
       </section>}
-
-      <section className="welcome-section pair-box">
-        <h2><Smartphone size={18} /> Pair a staff device</h2>
-        <p>In <b>Settings → Devices</b>, the owner creates a code for this tablet or phone.</p>
-        <form className="pair-form" onSubmit={(e) => { e.preventDefault(); void pair(); }}>
-          <input id="pair-code" className="code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX" maxLength={9} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} aria-label="Pairing code" />
-          <Btn variant="primary" type="submit" busy={busy} disabled={code.replace(/[^A-Z0-9]/g, '').length !== 8}><KeyRound size={16} /> Pair</Btn>
-        </form>
-      </section>
     </main>
   </div>;
 }

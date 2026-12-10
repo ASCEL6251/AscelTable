@@ -68,4 +68,4 @@ export function can(settings: Settings, role: ActorRole, permission: keyof RoleP
   return settings.permissions[role as StaffRole]?.[permission] === true;
 }
 
-export const roleLabels: Record<ActorRole, string> = { owner: 'Owner', manager: 'Manager', waiter: 'Waiter', cashier: 'Cashier', kitchen: 'Kitchen' };
+export const roleLabels: Record<ActorRole, string> = { owner: 'Owner', manager: 'Manager', waiter: 'Waiter', cashier: 'Cashier', kitchen: 'Chef / kitchen' };

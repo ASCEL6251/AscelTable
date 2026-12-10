@@ -3,7 +3,7 @@ import { api, ApiError, isDemo, saveDevice, savedDevice } from '../../client/api
 import { enterDemo, wantsDemo } from '../../client/demo';
 import { loadClerk, type ClerkLike } from '../../client/clerk';
 import { deleteDatabase, useDatabase } from '../../client/db';
-import { getSession, rememberedStaff, setDevice, setOwner, signInStaff, useSession } from '../../client/session';
+import { getSession, rememberedProfile, rememberedStaff, setDevice, setOwner, signInStaff, useSession } from '../../client/session';
 import { loadState, getState, seedSequences, useData } from '../../client/store';
 import { startSync, stopSync, syncNow, useSync } from '../../client/sync';
 import type { DeviceSession, Me } from '../../lib/types';
@@ -72,6 +72,7 @@ export default function App() {
         const staffId = rememberedStaff();
         const staff = staffId ? getState().staff.get(staffId) : undefined;
         if (staff && staff.active && !staff.deleted) signInStaff(staff);
+        else if (!staff) { const profile = rememberedProfile(); if (profile && profile.id === staffId) signInStaff(profile); }
       });
     } else setBoot({ phase: 'welcome' });
     if (navigator.onLine) void refreshMe();

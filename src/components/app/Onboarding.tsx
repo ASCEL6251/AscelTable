@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, ChefHat, Globe2, LayoutGrid, Trash2, Users, UtensilsCrossed } from 'lucide-react';
 import { saveRows } from '../../client/actions';
 import { hashPin, useSession, validPin } from '../../client/session';
+import { setServerPin } from '../../client/staffAccess';
 import { live, settingsOf, uid, useData } from '../../client/store';
 import { toMinor } from '../../lib/billing';
 import { roleLabels } from '../../lib/settings';
@@ -64,9 +65,15 @@ export default function Onboarding() {
       rows.push(['category', cat]);
       c.items.forEach(([n, price, diet], ii) => rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: '', price: toMinor(price, s.currency), tax_rate: s.tax.defaultRate, diet: diet ?? '', station: '', available: true, options: [], position: ii, image: '', deleted: false }]));
     });
-    for (const t of validTeam) rows.push(['staff', { id: uid(), name: t.name.trim(), role: t.role, color: ['#254a37', '#7a4b2a', '#3d5a80', '#8c3b4a', '#5b4b8a'][rows.length % 5], pin_hash: await hashPin(t.pin), active: true, sort: 0, deleted: false }]);
+    const pins: [string, string][] = [];
+    for (const t of validTeam) {
+      const id = uid();
+      pins.push([id, t.pin]);
+      rows.push(['staff', { id, name: t.name.trim(), role: t.role, color: ['#254a37', '#7a4b2a', '#3d5a80', '#8c3b4a', '#5b4b8a'][rows.length % 5], pin_hash: await hashPin(t.pin), active: true, sort: 0, deleted: false }]);
+    }
     await updateRestaurant(restaurant.id, { name: name.trim(), settings: s });
     if (rows.length) await saveRows(rows);
+    await Promise.all(pins.map(([id, pin]) => setServerPin(restaurant.id, id, pin)));
     await updateRestaurant(restaurant.id, { onboarded: true });
   }, 'Your restaurant is ready');
 

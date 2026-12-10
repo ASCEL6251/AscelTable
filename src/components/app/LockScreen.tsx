@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChefHat, Delete, Info, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
-import { actAsOwner, checkPin, signInKitchen, signInStaff, useSession } from '../../client/session';
+import { actAsOwner, signInKitchen, unlockStaff, useSession } from '../../client/session';
 import { live, settingsOf, sortBy, useData } from '../../client/store';
 import { useSync } from '../../client/sync';
 import { roleLabels } from '../../lib/settings';
@@ -31,9 +31,10 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
     setPin(next); setError('');
     if (next.length < 4) return;
     setChecking(true);
-    const ok = await checkPin(next, picked.pin_hash).catch(() => false);
+    const result = await unlockStaff(picked, next).catch(() => 'Could not check the PIN. Try again.');
     setChecking(false);
-    if (ok) { signInStaff(picked); return; }
+    if (result === 'ok') return;
+    if (result !== 'wrong') { setPin(''); setError(result); return; }
     if (next.length >= 6 || next.length === pinLength(picked)) {
       const n = attempts + 1;
       setAttempts(n); setPin('');

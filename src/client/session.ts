@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { can } from '../lib/settings';
 import type { ActorRole, DeviceSession, RolePermissions, Settings, Staff } from '../lib/types';
 import { setOwnerMode } from './sync';
+import { api, ApiError, isDemo } from './api';
 
 export interface Actor { kind: 'staff' | 'owner'; id: string | null; name: string; role: ActorRole; color: string }
 export interface SessionState { device: DeviceSession | null; actor: Actor | null; owner: { name: string; email: string; role: 'owner' | 'manager' } | null; unlockedAt: number }
@@ -23,17 +24,84 @@ export function actAsOwner() {
   if (!session.owner) return;
   emit({ actor: { kind: 'owner', id: null, name: session.owner.name || session.owner.email, role: session.owner.role, color: '#254a37' }, unlockedAt: Date.now() });
 }
-export function lock() { emit({ actor: null }); sessionStorage.removeItem('asceltable.staff'); }
+export function lock() { emit({ actor: null }); sessionStorage.removeItem('asceltable.staff'); sessionStorage.removeItem('asceltable.staffProfile'); }
 
-export function signInStaff(staff: Staff) {
+export function signInStaff(staff: Pick<Staff, 'id' | 'name' | 'role' | 'color'>) {
   emit({ actor: { kind: 'staff', id: staff.id, name: staff.name, role: staff.role, color: staff.color }, unlockedAt: Date.now() });
+  rememberStaff(staff);
+}
+/** Survives a reload in this tab, so a signed-in staff member is not asked again before their data has synced. */
+export function rememberStaff(staff: Pick<Staff, 'id' | 'name' | 'role' | 'color'>) {
   sessionStorage.setItem('asceltable.staff', staff.id);
+  sessionStorage.setItem('asceltable.staffProfile', JSON.stringify({ id: staff.id, name: staff.name, role: staff.role, color: staff.color }));
+}
+/** The remembered staff profile, only while the server session for it is still valid. */
+export function rememberedProfile(): Pick<Staff, 'id' | 'name' | 'role' | 'color'> | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem('asceltable.staffProfile') ?? 'null');
+    const t = p && readTokens()[p.id];
+    return t && Date.parse(t.expires_at) > Date.now() ? p : null;
+  } catch { return null; }
 }
 /** Kitchen-mode devices open the ticket board without a PIN; the server treats them as kitchen. */
 export function signInKitchen() {
   emit({ actor: { kind: 'staff', id: null, name: 'Kitchen', role: 'kitchen', color: '#a4552c' }, unlockedAt: Date.now() });
 }
 export const rememberedStaff = () => sessionStorage.getItem('asceltable.staff');
+
+// ---------------------------------------------------------------- server-verified staff sessions
+
+const TOKENS_KEY = 'asceltable.staffTokens';
+type Tokens = Record<string, { token: string; expires_at: string }>;
+const readTokens = (): Tokens => { try { return JSON.parse(localStorage.getItem(TOKENS_KEY) ?? '{}'); } catch { return {}; } };
+export function saveStaffToken(staffId: string, t: { token: string; expires_at: string }) {
+  const all = Object.fromEntries(Object.entries(readTokens()).filter(([, v]) => Date.parse(v.expires_at) > Date.now()));
+  all[staffId] = t;
+  localStorage.setItem(TOKENS_KEY, JSON.stringify(all));
+}
+export const clearStaffTokens = () => localStorage.removeItem(TOKENS_KEY);
+/** PINs typed while offline stay in memory only, so the server can confirm them once the device is back online. */
+const offlinePins = new Map<string, string>();
+
+/** A valid server session for this staff member, fetched with a PIN typed earlier if needed. */
+export async function staffToken(staffId: string): Promise<string | null> {
+  const t = readTokens()[staffId];
+  if (t && Date.parse(t.expires_at) > Date.now() + 60_000) return t.token;
+  const pin = offlinePins.get(staffId);
+  if (!pin) return null;
+  try {
+    const fresh = await api<{ token: string; expires_at: string }>('/staff/unlock', { method: 'POST', body: { staff_id: staffId, pin } });
+    saveStaffToken(staffId, fresh);
+    offlinePins.delete(staffId);
+    return fresh.token;
+  } catch (e) {
+    if ((e as ApiError).status !== 0) offlinePins.delete(staffId);
+    return null;
+  }
+}
+
+/**
+ * Checks a PIN with the server when online (rate-limited, locks after 5 tries) and gets a staff session.
+ * Offline, the device's own copy is checked and the server confirms the PIN before any change syncs.
+ */
+export async function unlockStaff(staff: Staff, pin: string): Promise<'ok' | 'wrong' | string> {
+  if (isDemo()) return (await checkPin(pin, staff.pin_hash).catch(() => false)) ? (signInStaff(staff), 'ok') : 'wrong';
+  try {
+    const t = await api<{ token: string; expires_at: string }>('/staff/unlock', { method: 'POST', body: { staff_id: staff.id, pin } });
+    saveStaffToken(staff.id, t);
+    signInStaff(staff);
+    return 'ok';
+  } catch (e) {
+    const err = e as ApiError;
+    if (err.status === 0) {
+      if (!(await checkPin(pin, staff.pin_hash).catch(() => false))) return 'wrong';
+      offlinePins.set(staff.id, pin);
+      signInStaff(staff);
+      return 'ok';
+    }
+    return err.code === 'bad_pin' ? 'wrong' : err.message;
+  }
+}
 
 export function allowed(settings: Settings, permission: keyof RolePermissions) {
   return !!session.actor && can(settings, session.actor.role, permission);

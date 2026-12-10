@@ -3,6 +3,7 @@ import { api, ApiError, savedDevice , isDemo } from './api';
 import { getMeta, setMeta, type OutboxEntry } from './db';
 import { applyServerRows, markHeld, outbox, releaseHeld, removeOutbox, replaceRows, setWriteHook } from './store';
 import type { Entity } from '../lib/types';
+import { staffToken } from './session';
 
 export interface SyncStatus {
   network: 'online' | 'offline';
@@ -47,9 +48,11 @@ async function run() {
       if (!navigator.onLine) { set({ network: 'offline' }); break; }
       set({ syncing: true });
       try {
-        await push();
+        // Changes made by someone whose PIN the server has not confirmed wait; everyone still receives updates.
+        let waiting: string | null = null;
+        try { await push(); } catch (e) { if ((e as ApiError).code === 'pin_required') waiting = (e as ApiError).message; else throw e; }
         await pull();
-        set({ network: 'online', lastSync: Date.now(), problem: null });
+        set({ network: 'online', lastSync: Date.now(), problem: waiting });
       } catch (e) {
         const err = e as ApiError;
         if (err.code === 'offline') set({ network: 'offline' });
@@ -78,8 +81,9 @@ async function push() {
     const first = queue[0];
     const batch: OutboxEntry[] = [];
     for (const e of queue) { if (e.staff_id !== first.staff_id || batch.length >= 100) break; batch.push(e); }
+    const staffSession = first.staff_id ? await staffToken(first.staff_id) : null;
     const result = await api<{ acked: string[]; rejected: { op_id: string; code: string; error: string; retry: boolean }[] }>('/sync/push', {
-      method: 'POST', owner: true,
+      method: 'POST', owner: true, headers: staffSession ? { 'X-Staff-Token': staffSession } : undefined,
       body: { staff_id: first.staff_id, ops: batch.map(({ op_id, entity, row, at }) => ({ op_id, entity, row, at })) },
     });
     const byOp = new Map(batch.map((b) => [b.op_id, b]));

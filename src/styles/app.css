@@ -384,3 +384,18 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.card-head p{color:var(--muted);font-size:.82rem;margin-top:2px}
 @media(max-width:1180px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nav-item .badge{background:var(--amber-soft);color:var(--amber);min-width:22px}
+
+/* Owner vs restaurant & staff sign-in */
+.sign-tabs{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);gap:2px;justify-self:start}
+.sign-tabs button,.sign-tabs a{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-sm);font-size:.88rem;font-weight:560;color:var(--muted);text-decoration:none}
+.sign-tabs .on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+.auth-tabs{margin:0 auto 14px;display:flex;width:max-content}
+.staff-login{display:grid;gap:10px;max-width:420px}.staff-login .btn{justify-self:start}
+/* Staff access */
+.access-card{margin-top:16px;padding:16px;display:grid;gap:10px}.access-card h2{display:flex;align-items:center;gap:8px;font-size:1rem}
+.access-card .card-head{display:flex;align-items:flex-start;gap:12px}.access-card .card-head>div{flex:1}
+.access-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.access-rules{display:grid;gap:6px;margin:0;padding:0;list-style:none;color:var(--ink-2);font-size:.88rem}.access-rules li{display:flex;gap:8px;align-items:flex-start}.access-rules svg{flex:none;margin-top:3px;color:var(--green)}
+.st-chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--surface-2);color:var(--muted)}.st-chip.ok{background:var(--ok-soft);color:var(--ok)}.st-chip.off{background:var(--amber-soft);color:var(--amber)}
+.login-tag{display:inline-flex!important;align-items:center;gap:4px;color:var(--green-2)!important}.login-tag.off{color:var(--amber)!important}
+.signin-box{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:10px}.signin-box legend{display:flex;align-items:center;gap:6px;font-weight:600;padding:0 4px}

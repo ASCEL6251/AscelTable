@@ -7,6 +7,7 @@ import {
   requireMember, verifyClerk, verifyDevice, type ClerkUser, type DeviceAuth,
 } from './auth';
 import { authorize, entityList, validateRow, type Actor, type Rejection } from './authorize';
+import { checkPassword, hashPassword, issueStaffToken, passwordProblem, pinMac, sameText, verifyStaffToken } from './staffauth';
 import { normalizeSettings } from '../lib/settings';
 import { checkTarget, newQrCode } from '../lib/qr';
 import type { ActorRole, Entity, Settings, StaffRole } from '../lib/types';
@@ -179,6 +180,104 @@ route('POST', '/pair', async (c) => {
   return json({ device: { token, ...device, restaurant_name: ctx.name, billSeq: 0 } }, 201);
 });
 
+// ---------------------------------------------------------------- restaurant & staff sign-in
+
+const staffModes: Record<StaffRole, z.infer<typeof deviceMode>> = { kitchen: 'kitchen', cashier: 'cashier', waiter: 'floor', manager: 'any' };
+const email = z.string().trim().toLowerCase().email().max(200);
+
+route('POST', '/staff-login', async (c) => {
+  await limit(c.env.RL_AUTH, 'login:' + c.ip, 'Too many attempts. Wait a minute and try again.');
+  const input = await body(c, z.object({ email, password: z.string().min(1).max(128) }), 4_000);
+  const store = cache(c.env);
+  if (await store.hit('login:' + input.email, 3600) > 30) throw new Fault(429, 'Too many attempts for this login. Try again in an hour.', 'rate_limited');
+  const login = await rpc<{
+    id: string; restaurant_id: string; restaurant_name: string; restaurant_status: string; kind: 'restaurant' | 'staff';
+    staff_id: string | null; staff_role: StaffRole | null; staff_name: string | null; staff_color: string | null; password_hash: string; enabled: boolean; locked: boolean;
+  } | null>(c.env, 'app_login_find', { p_email: input.email });
+  const ok = await checkPassword(c.env, input.password, login?.password_hash ?? null);
+  const wrong = new Fault(401, 'That email or password is wrong.', 'bad_login');
+  if (!login) throw wrong;
+  if (login.locked) throw new Fault(429, 'Too many wrong passwords. This login is locked for 15 minutes.', 'locked');
+  await rpc(c.env, 'app_login_mark', { p_id: login.id, p_ok: ok });
+  if (!ok) {
+    c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'warn', p_kind: 'staff_login.failed', p_restaurant: login.restaurant_id, p_detail: { kind: login.kind, staff_id: login.staff_id } }).catch(() => undefined));
+    throw wrong;
+  }
+  if (!login.enabled) throw new Fault(403, 'The owner has turned off this login.', 'login_disabled');
+  if (login.restaurant_status !== 'active') throw new Fault(423, 'This workspace is suspended. Contact the owner.', 'suspended');
+
+  // Reuse this browser's device when it already belongs to the same restaurant.
+  const existing = await verifyDevice(c.env, bearer(c.request));
+  const mode = login.kind === 'staff' && login.staff_role ? staffModes[login.staff_role] : 'any';
+  const name = login.kind === 'staff' ? `${login.staff_name ?? 'Staff'} (sign-in)` : 'Restaurant sign-in';
+  const device = existing && existing.restaurant_id === login.restaurant_id
+    ? { token: bearer(c.request)!, ...existing, billSeq: 0 }
+    : await issueDevice(c.env, login.restaurant_id, name, mode, 'login:' + login.id, login.restaurant_name);
+  const staff = login.kind === 'staff' && login.staff_id
+    ? { id: login.staff_id, name: login.staff_name, role: login.staff_role, color: login.staff_color, ...(await issueStaffToken(c.env, login.restaurant_id, device.id, login.staff_id)) }
+    : null;
+  c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'info', p_kind: 'staff_login', p_restaurant: login.restaurant_id, p_detail: { kind: login.kind, staff_id: login.staff_id, device_id: device.id } }).catch(() => undefined));
+  if (!existing) notify(c, login.restaurant_id, 0, 'pair', ['device']);
+  return json({ device, staff }, 201);
+});
+
+route('POST', '/staff/unlock', async (c) => {
+  const device = await requireDevice(c);
+  await limit(c.env.RL_AUTH, 'unlock:' + device.id, 'Too many PIN attempts. Wait a minute.');
+  const input = await body(c, z.object({ staff_id: uuid, pin: z.string().regex(/^\d{4,6}$/) }), 2_000);
+  const ctx = await restaurantContext(c.env, device.restaurant_id);
+  const staff = ctx.staff[input.staff_id];
+  if (!staff || !staff.active || staff.deleted) throw new Fault(403, 'This staff profile is not active.', 'staff_inactive');
+  const saved = await rpc<{ pin_mac: string; locked: boolean } | null>(c.env, 'app_pin_get', { p_restaurant: device.restaurant_id, p_staff: input.staff_id });
+  if (!saved) throw new Fault(409, 'Your PIN needs to be set again. Ask the owner to set it in Staff.', 'pin_not_set');
+  if (saved.locked) throw new Fault(429, 'Too many wrong PINs. Wait 5 minutes.', 'locked');
+  const ok = sameText(saved.pin_mac, await pinMac(c.env, input.staff_id, input.pin));
+  await rpc(c.env, 'app_pin_mark', { p_staff: input.staff_id, p_ok: ok });
+  if (!ok) throw new Fault(401, 'Wrong PIN. Try again.', 'bad_pin');
+  return json(await issueStaffToken(c.env, device.restaurant_id, device.id, input.staff_id));
+});
+
+async function requireStaffAdmin(c: Ctx) {
+  const user = await requireClerk(c);
+  const m = await requireMember(c.env, user, c.params.rid);
+  if (m.role === 'manager' && !(await restaurantContext(c.env, m.restaurant_id)).settings.manager.staff) throw new Fault(403, 'Only the owner can manage staff access.');
+  return { user, m };
+}
+
+route('GET', '/restaurants/:rid/logins', async (c) => {
+  const { m } = await requireStaffAdmin(c);
+  return json({ logins: await rpc(c.env, 'app_login_list', { p_restaurant: m.restaurant_id }) });
+});
+
+route('PUT', '/restaurants/:rid/logins', async (c) => {
+  const { user, m } = await requireStaffAdmin(c);
+  const input = await body(c, z.object({ kind: z.enum(['restaurant', 'staff']), staff_id: uuid.nullable().optional(), email, password: z.string().max(128).optional(), enabled: z.boolean() }), 4_000);
+  if (input.kind === 'staff' && !input.staff_id) throw new Fault(400, 'Pick a staff member.');
+  if (input.password) { const problem = passwordProblem(input.password); if (problem) throw new Fault(400, problem, 'weak_password'); }
+  const saved = await rpc<{ id: string }>(c.env, 'app_login_save', {
+    p_restaurant: m.restaurant_id, p_kind: input.kind, p_staff: input.kind === 'staff' ? input.staff_id : null, p_email: input.email,
+    p_hash: input.password ? await hashPassword(c.env, input.password) : null, p_enabled: input.enabled, p_by: user.id,
+  });
+  c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'security', p_kind: 'staff_login.saved', p_restaurant: m.restaurant_id, p_detail: { kind: input.kind, staff_id: input.staff_id ?? null, enabled: input.enabled, password_changed: !!input.password, by: user.id } }).catch(() => undefined));
+  return json(saved);
+});
+
+route('DELETE', '/restaurants/:rid/logins/:lid', async (c) => {
+  const { user, m } = await requireStaffAdmin(c);
+  if (!uuid.safeParse(c.params.lid).success) throw new Fault(400, 'Unknown login.');
+  await rpc(c.env, 'app_login_delete', { p_restaurant: m.restaurant_id, p_id: c.params.lid });
+  c.exec.waitUntil(rpc(c.env, 'app_log_event', { p_level: 'security', p_kind: 'staff_login.deleted', p_restaurant: m.restaurant_id, p_detail: { id: c.params.lid, by: user.id } }).catch(() => undefined));
+  return json({ ok: true });
+});
+
+route('POST', '/restaurants/:rid/staff/:sid/pin', async (c) => {
+  const { m } = await requireStaffAdmin(c);
+  if (!uuid.safeParse(c.params.sid).success) throw new Fault(400, 'Unknown staff member.');
+  const input = await body(c, z.object({ pin: z.string().regex(/^\d{4}$/, 'PIN must be exactly 4 digits.') }), 1_000);
+  await rpc(c.env, 'app_pin_set', { p_restaurant: m.restaurant_id, p_staff: c.params.sid, p_mac: await pinMac(c.env, c.params.sid, input.pin) });
+  return json({ ok: true });
+});
+
 route('GET', '/device', async (c) => {
   const device = await requireDevice(c);
   // Numbers look like "<series>-000123"; zero padding keeps text order equal to numeric order.
@@ -206,7 +305,11 @@ route('POST', '/sync/push', async (c) => {
   let role: ActorRole | null = membership?.role ?? null;
   let staffName = membership ? (user?.name || user?.email || 'Owner') : '';
   const staff = input.staff_id ? ctx.staff[input.staff_id] : undefined;
-  if (!role && staff && staff.active && !staff.deleted) { role = staff.role; staffName = staff.name; }
+  if (!role && staff && staff.active && !staff.deleted) {
+    // Staff identity must be proven with a server-issued session (PIN or password checked here), never just claimed.
+    if (!(await verifyStaffToken(c.env, c.request.headers.get('X-Staff-Token'), device, input.staff_id!))) throw new Fault(401, 'Enter your PIN again to sync your changes.', 'pin_required');
+    role = staff.role; staffName = staff.name;
+  }
   if (!role && device.mode === 'kitchen') { role = 'kitchen'; staffName = 'Kitchen'; }
   if (device.mode === 'kitchen' && role !== 'owner' && role !== 'manager') role = 'kitchen';
   if (!role) throw new Fault(401, 'Sign in with your PIN to sync changes.', 'pin_required');

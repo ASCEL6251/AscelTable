@@ -19,11 +19,11 @@ export function saveDevice(device: DeviceSession | null) {
   if (device) localStorage.setItem(DEVICE_KEY, JSON.stringify(device)); else localStorage.removeItem(DEVICE_KEY);
 }
 
-interface Options { method?: string; body?: unknown; auth?: 'clerk' | 'device' | 'none'; owner?: boolean; signal?: AbortSignal }
+interface Options { method?: string; body?: unknown; auth?: 'clerk' | 'device' | 'none'; owner?: boolean; signal?: AbortSignal; headers?: Record<string, string> }
 
-export async function api<T>(path: string, { method = 'GET', body, auth = 'device', owner = false, signal }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { method = 'GET', body, auth = 'device', owner = false, signal, headers: extra }: Options = {}): Promise<T> {
   if (demo) throw new ApiError('This is the demo. Create your account to save this to the cloud.', 0, 'demo');
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...extra };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth === 'clerk') {
     const token = await clerkToken();
@@ -34,6 +34,10 @@ export async function api<T>(path: string, { method = 'GET', body, auth = 'devic
     if (!device) throw new ApiError('This device is not paired.', 401, 'device_unpaired');
     headers.Authorization = 'Bearer ' + device.token;
     if (owner) { const token = await clerkToken(); if (token) headers['X-Clerk-Authorization'] = 'Bearer ' + token; }
+  } else if (auth === 'none') {
+    // Lets the server reuse this browser's pairing when signing in again.
+    const device = savedDevice();
+    if (device) headers.Authorization = 'Bearer ' + device.token;
   }
   let response: Response;
   try {
