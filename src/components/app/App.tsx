@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { api, ApiError, isDemo, saveDevice, savedDevice } from '../../client/api';
-import { enterDemo, wantsDemo } from '../../client/demo';
+import { demoRole, enterDemo, joinDemo, wantsDemo } from '../../client/demo';
 import { loadClerk, type ClerkLike } from '../../client/clerk';
 import { deleteDatabase, useDatabase } from '../../client/db';
 import { getSession, lock, rememberedProfile, rememberedStaff, setDevice, setOwner, signInStaff, useSession } from '../../client/session';
@@ -63,7 +63,8 @@ export default function App() {
   // Boot: a paired device starts straight from local data, online or not.
   useEffect(() => {
     if (wantsDemo()) {
-      void enterDemo().then(() => setBoot({ phase: 'ready' })).catch(() => setBoot({ phase: 'welcome' }));
+      const role = demoRole();
+      void (role ? joinDemo(role) : enterDemo()).then(() => setBoot({ phase: 'ready' })).catch(() => setBoot({ phase: 'welcome' }));
       return;
     }
     const device = savedDevice();

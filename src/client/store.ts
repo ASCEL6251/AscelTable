@@ -19,6 +19,10 @@ let state: State = empty();
 let version = 0;
 const listeners = new Set<() => void>();
 let onWrite: () => void = () => undefined;
+// Linked demo devices: other screens in this browser that should see every local change at once.
+type PeerRow = { e: string; d: Record<string, unknown> };
+let peer: ((rows: PeerRow[]) => void) | null = null;
+export const setPeer = (fn: ((rows: PeerRow[]) => void) | null) => { peer = fn; };
 // Local edits not yet acknowledged by the server, keyed "entity:id"; re-applied over pulled rows.
 const pending = new Map<string, Record<string, unknown>>();
 
@@ -96,6 +100,7 @@ export async function write(changes: [Entity, Record<string, unknown> & { id: st
   const names = [...new Set(changes.map(([e]) => entityStore(e)).filter(Boolean))] as Store[];
   const tx = database.transaction([...names, 'outbox'], 'readwrite');
   const at = now();
+  const shared: PeerRow[] = [];
   for (const [entity, patch] of changes) {
     const storeName = entityStore(entity);
     if (storeName && storeName !== 'restaurant') {
@@ -103,6 +108,7 @@ export async function write(changes: [Entity, Record<string, unknown> & { id: st
       const merged = { ...(map.get(patch.id) ?? {}), ...patch, updated_at: at };
       map.set(patch.id, merged);
       void tx.objectStore(storeName).put(merged);
+      if (peer) shared.push({ e: storeName, d: merged });
       const key = entity + ':' + patch.id;
       pending.set(key, { ...(pending.get(key) ?? {}), ...patch });
     }
@@ -112,6 +118,16 @@ export async function write(changes: [Entity, Record<string, unknown> & { id: st
   await tx.done;
   emit();
   onWrite();
+  if (peer && shared.length) peer(shared);
+}
+
+/** Rows another linked demo screen just wrote (it already saved them to the shared local database). */
+export function applyPeerRows(rows: PeerRow[]) {
+  for (const { e, d } of rows) {
+    if (!(stores as readonly string[]).includes(e) || e === 'restaurant') continue;
+    (state[e as Exclude<Store, 'restaurant'>] as Map<string, unknown>).set(d.id as string, d);
+  }
+  emit();
 }
 
 /** Server rows win, except for fields this device changed and has not uploaded yet. */

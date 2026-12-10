@@ -4,7 +4,7 @@ import { addItem, generateBill, kitchenReady, kitchenStart, markServed, openOrde
 import { setDemo } from './api';
 import { db, deleteDatabase, useDatabase } from './db';
 import { setDevice, setOwner } from './session';
-import { getState, loadState, uid } from './store';
+import { applyPeerRows, getState, loadState, setPeer, uid } from './store';
 import { layoutTables } from '../components/app/FloorDesigner';
 import { toMinor } from '../lib/billing';
 import { normalizeSettings } from '../lib/settings';
@@ -74,6 +74,41 @@ export async function enterDemo() {
   await sendKot(billing); await markServed(lines(billing)); await requestBill(getState().order.get(billing.id)!);
 
   await serve(8, 5, [[11, 2], [13, 1]]); // just seated, not sent yet
+  if (linked()) { const ch = link(); ch.onmessage = (e) => { if (e.data?.t === 'hello') ch.postMessage({ t: 'ready' }); else if (e.data?.t === 'rows') applyPeerRows(e.data.rows); }; ch.postMessage({ t: 'ready' }); }
+  return device;
+}
+
+// Linked demo: "/app/?demo&link" seeds the restaurant; "/app/?demo&link&as=waiter|kitchen|cashier" in other
+// tabs or frames joins it as another device. They share this browser's demo database and see each change live.
+const roles = {
+  waiter: { mode: 'floor', name: 'Ravi’s phone', series: 'W' },
+  kitchen: { mode: 'kitchen', name: 'Kitchen tablet', series: 'K' },
+  cashier: { mode: 'cashier', name: 'Cashier desk', series: 'C' },
+} as const;
+const linked = () => new URLSearchParams(location.search).has('link');
+export const demoRole = () => { const r = new URLSearchParams(location.search).get('as'); return linked() && r && r in roles ? r as keyof typeof roles : null; };
+function link() {
+  const ch = new BroadcastChannel('asceltable-demo');
+  setPeer((rows) => ch.postMessage({ t: 'rows', rows }));
+  return ch;
+}
+
+export async function joinDemo(role: keyof typeof roles) {
+  setDemo(true);
+  useDatabase(DEMO_ID);
+  const ch = link();
+  await new Promise<void>((resolve) => {
+    ch.onmessage = (e) => { if (e.data?.t === 'ready') resolve(); };
+    ch.postMessage({ t: 'hello' });
+  });
+  ch.onmessage = (e) => {
+    if (e.data?.t === 'rows') applyPeerRows(e.data.rows);
+    else if (e.data?.t === 'ready') void loadState(); // the main screen restarted the demo
+  };
+  const r = roles[role];
+  const device: DeviceSession = { token: 'demo', id: 'demo-' + role, restaurant_id: DEMO_ID, name: r.name, mode: r.mode, series: r.series, restaurant_name: NAME, billSeq: 0, kotSeq: 0, orderSeq: 0 };
+  setDevice(device);
+  await loadState();
   return device;
 }
 

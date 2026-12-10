@@ -2,26 +2,39 @@
 import Shell from '../components/Shell.astro';
 import Brand from '../components/Brand.astro';
 import ServiceStory from '../components/ServiceStory.astro';
-import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, LayoutGrid, CircleDot, ChefHat, Grid2X2, Box, Bell } from 'lucide-react';
+import { Layers3, QrCode, UtensilsCrossed, ArrowUpRight, ChefHat, Play } from 'lucide-react';
 const demo=false;
-const tables=[['01','on','round'],['02','',''],['03','','round'],['04','ready','long'],['05','',''],['06','on','round'],['07','',''],['08','','long']];
+const chapters: [number, string, string][] = [[9, 'Three devices', 'One live restaurant'], [15, 'Shift starts', 'Kitchen and waiter sign in'], [29, 'Take the order', 'Seat T3, add dishes'], [57, 'Kitchen', 'Ticket lands, cook, ready'], [75, 'Serve', 'Floor sees food is up'], [85, 'Bill & pay', 'Cashier settles by UPI'], [112, 'Owner', 'Live dashboard']];
 ---
 <Shell title="AscelTable · A better-run dining room" theme="marketing">
-  <header class="site-header"><div class="site-width site-nav"><Brand/><nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#floor-plan">Floor plan</a><a href="#service">Service workflow</a></nav><div class="nav-actions"><a href="/app/?demo">Live demo</a><a href="/sign-in">Sign in</a><a class="button button-dark" href="/sign-up">Get started <ArrowUpRight size={16}/></a></div></div></header>
+  <header class="site-header"><div class="site-width site-nav"><Brand/><nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#watch">Watch it work</a><a href="#floor-plan">Floor plan</a><a href="#service">Service workflow</a></nav><div class="nav-actions"><a href="/app/?demo">Live demo</a><a href="/sign-in">Sign in</a><a class="button button-dark" href="/sign-up">Get started <ArrowUpRight size={16}/></a></div></div></header>
   <main>
     <ServiceStory demo={demo}/>
+    <section id="watch" class="watch-section" aria-labelledby="watch-title">
+      <div class="site-width">
+        <div class="watch-head">
+          <p class="eyebrow watch-label"><Play size={16}/> Watch a real service · 2 min</p>
+          <h2 id="watch-title">From order to payment, <i>on every device.</i></h2>
+          <p>A waiter’s phone, the kitchen display and the front desk running the real AscelTable app, side by side. Every change appears on the other screens the moment it happens.</p>
+        </div>
+        <figure class="watch-frame">
+          <video id="service-video" playsinline preload="none" poster="/media/service-demo-poster.webp" width="1920" height="1080">
+            <source src="/media/service-demo.mp4" type="video/mp4"/>
+            Your browser can’t play this video. <a href="/media/service-demo.mp4">Download it</a> instead.
+          </video>
+          <button class="watch-play" type="button" aria-label="Play the service walkthrough"><span><Play size={34}/></span><b>Play the walkthrough</b><small>2:08 · no sound needed</small></button>
+        </figure>
+        <ol class="watch-chapters" aria-label="Jump to a moment">
+          {chapters.map(([t, label, sub]) => <li><button type="button" data-t={t}><span>{Math.floor(t / 60)}:{String(t % 60).padStart(2, '0')}</span><b>{label}</b><small>{sub}</small></button></li>)}
+        </ol>
+      </div>
+    </section>
     <section id="floor-plan" class="floor-section">
       <div class="site-width">
         <div class="section-head"><div><p class="eyebrow green-label"><Layers3 size={17}/> The floor plan</p><h2>Your room, <i>live.</i></h2></div><p>Build your floor in 2D and walk it in 3D. See where guests are seated and which tables need attention as service unfolds.</p></div>
         <div class="product-frame">
           <div class="product-top"><div><img src="/mark.svg" width="28" height="28" alt=""/><strong>Juniper House</strong><span>Demo workspace</span></div><span class="live-pill"><i></i> Live service</span></div>
-          <div class="product-inner">
-            <aside class="preview-sidebar"><span class="active"><Grid2X2 size={16}/> Floor plan</span><span><CircleDot size={16}/> Tables</span><span><UtensilsCrossed size={16}/> Menu</span><span><ChefHat size={16}/> Kitchen</span></aside>
-            <div class="preview-main"><div class="preview-title"><strong>Dining room</strong><div><span class="selected"><LayoutGrid size={14}/> 2D Floor Plan</span><span><Box size={14}/> 3D Restaurant View</span></div></div><div class="preview-plan" aria-label="Sample floor plan with eight tables">
-              {tables.map(([n,state,shape])=><span class:list={['preview-table',state,shape]}><i></i><b>T{n}</b><i></i></span>)}
-            </div></div>
-            <aside class="preview-details"><strong>Table T04</strong><span class="live-pill"><i></i> Ready to serve</span><hr/><p>6 seats · Main dining</p><p>2× Burrata & heirloom tomato</p><Bell size={17}/></aside>
-          </div>
+          <a class="product-shot" href="/app/?demo" aria-label="Open the live demo"><img src="/media/floor-3d.webp" width="2000" height="1250" loading="lazy" alt="AscelTable's Tables screen in 3D view: the Main dining room with twelve tables, coloured by status."/><span class="shot-cta">Open the live demo <ArrowUpRight size={16}/></span></a>
         </div>
       </div>
     </section>
@@ -52,4 +65,19 @@ const tables=[['01','on','round'],['02','',''],['03','','round'],['04','ready','
       </details>
     </div>
   </footer>
+  <script>
+    const video = document.getElementById('service-video') as HTMLVideoElement | null;
+    const frame = video?.closest('.watch-frame');
+    const play = (t?: number) => {
+      if (!video || !frame) return;
+      frame.classList.add('playing');
+      if (t !== undefined) { if (video.readyState < 1) video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true }); else video.currentTime = t; }
+      void video.play().catch(() => undefined);
+    };
+    frame?.querySelector('.watch-play')?.addEventListener('click', () => play());
+    video?.addEventListener('play', () => { frame?.classList.add('playing'); video.controls = true; });
+    document.querySelectorAll<HTMLButtonElement>('.watch-chapters button').forEach((b) => b.addEventListener('click', () => { play(Number(b.dataset.t)); frame?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
+    const chips = [...document.querySelectorAll<HTMLButtonElement>('.watch-chapters button')];
+    video?.addEventListener('timeupdate', () => { let on = -1; chips.forEach((b, i) => { if (video.currentTime >= Number(b.dataset.t)) on = i; }); chips.forEach((b, i) => b.classList.toggle('on', i === on)); });
+  </script>
 </Shell>
