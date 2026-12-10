@@ -576,3 +576,10 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .no-access-card{max-width:440px;width:100%;display:grid;justify-items:center;gap:12px;text-align:center;padding:32px 26px;border-radius:16px;background:#fffef7;border:1px solid #e3e3d3;box-shadow:0 18px 40px #101e1812}
 .no-access-card .avatar{width:58px;height:58px;font-size:1.15rem}.no-access-card h1{font-size:1.35rem;letter-spacing:-.03em}.no-access-card p{color:var(--muted);line-height:1.55}
 .no-access-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}.no-access .btn-primary{background:#263c31;border-color:#263c31}
+/* staff card: main row + PIN footer */
+.staff-card{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}
+.staff-card-main{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left;width:100%}.staff-card-main>span:nth-child(2){flex:1;display:grid;min-width:0}.staff-card-main small{color:var(--muted)}
+.staff-card-main:hover{background:var(--hover)}
+.staff-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-top:1px solid var(--line);background:var(--surface-2);font-size:.8rem}
+.pin-state{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:600}.pin-state.missing{color:#b3412f}
+.staff-card.needs-pin{border-color:#e9b9ab}
