@@ -6,27 +6,47 @@ const { mode } = Astro.props;
 ---
 <AppShell title={`Sign ${mode} · AscelTable`}>
   <main class="auth-page">
-    <div class="auth-box">
-      <a href="/" class="brand-row"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
+    <aside class="auth-art" aria-hidden="true">
+      <img class="auth-art-img" src="/dining.webp" alt="" />
+      <a href="/" class="brand-row brand-light" tabindex="-1"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
+      <div class="auth-art-copy">
+        <p class="auth-kicker"><i></i>Restaurant operations, in sync</p>
+        {mode === 'in' ? <h1>Welcome back.<em>Service is waiting.</em></h1> : <h1>Every table.<em>In service.</em></h1>}
+        <p class="auth-art-lede">{mode === 'in' ? 'Sign in to run your floor, kitchen and billing from one place.' : 'Create your owner account and set up your restaurant in about three minutes.'}</p>
+        <ul class="auth-points">
+          <li>Orders, kitchen tickets and bills stay in step</li>
+          <li>Keeps working offline, syncs when you are back</li>
+          <li>Staff only see the screens for their role</li>
+        </ul>
+      </div>
+      <p class="auth-art-foot">© AscelTable</p>
+    </aside>
+    <section class="auth-box">
+      <a href="/" class="brand-row auth-brand"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
       {mode === 'in' && <nav class="sign-tabs auth-tabs" aria-label="Who is signing in">
         <a class="on" aria-current="page" href="/sign-in?redirect_url=/app">Owner</a>
         <a href="/app?staff">Restaurant &amp; staff</a>
       </nav>}
-      <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading secure sign {mode}…</p></div>
-    </div>
+      <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading…</p></div>
+      <p class="auth-legal">By continuing you agree to our <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy policy</a>.</p>
+    </section>
   </main>
   <script>
     import { loadClerk } from '../client/clerk';
+    import { authErrorMessage, finishSso, mountAuth } from '../client/authFlow';
     const el = document.getElementById('clerk-mount')!;
-    const mode = el.dataset.mode;
-    const redirect = new URLSearchParams(location.search).get('redirect_url');
+    const mode = el.dataset.mode as 'in' | 'up';
+    const params = new URLSearchParams(location.search);
+    const redirect = params.get('redirect_url');
     const safe = redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/app';
-    loadClerk().then((clerk) => {
+    loadClerk().then(async (clerk: any) => {
       if (!clerk) { el.innerHTML = '<p class="auth-fallback">Could not reach the sign-in service. Check your connection and reload.</p>'; return; }
       if (clerk.user) { location.replace(safe); return; }
-      el.innerHTML = '';
-      const props = { routing: 'hash', forceRedirectUrl: safe, fallbackRedirectUrl: '/app', signInUrl: '/sign-in', signUpUrl: '/sign-up' };
-      if (mode === 'up') clerk.mountSignUp(el, props); else clerk.mountSignIn(el, props);
+      if (params.has('sso')) {
+        el.innerHTML = '<p class="auth-fallback">Finishing Google sign-in…</p>';
+        try { await finishSso(clerk, safe); return; } catch (e) { history.replaceState(null, '', location.pathname + '?redirect_url=' + encodeURIComponent(safe)); mountAuth(el, clerk, mode, safe); el.querySelector('.af-error')?.removeAttribute('hidden'); const p = el.querySelector('.af-error'); if (p) p.textContent = authErrorMessage(e); return; }
+      }
+      mountAuth(el, clerk, mode, safe);
     });
   </script>
 </AppShell>

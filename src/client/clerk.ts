@@ -20,8 +20,22 @@ declare global { interface Window { Clerk?: ClerkLike; __internal_ClerkUICtor?: 
 let loading: Promise<ClerkLike | null> | null = null;
 
 const appearance = {
-  variables: { colorPrimary: '#4a7099', colorText: '#15171c', borderRadius: '8px', fontFamily: 'Inter, system-ui, sans-serif' },
-  elements: { card: { boxShadow: '0 1px 2px #0f141c0a, 0 12px 32px #0f141c14' }, footer: { background: 'transparent' } },
+  variables: {
+    colorPrimary: '#263c31', colorText: '#1d2b23', colorTextSecondary: '#5d6b62', colorBackground: '#fffef7', colorInputBackground: '#ffffff',
+    colorInputText: '#1d2b23', colorNeutral: '#1d2b23', colorSuccess: '#2f7a4f', colorDanger: '#b3412f',
+    borderRadius: '7px', fontFamily: '"DM Sans", Inter, system-ui, sans-serif', fontWeight: { normal: 400, medium: 500, bold: 700 },
+  },
+  elements: {
+    rootBox: { width: '100%' },
+    cardBox: { width: '100%', boxShadow: '0 1px 2px #101e180d, 0 18px 50px #101e181f', border: '1px solid #e2e0d0', borderRadius: '14px' },
+    card: { boxShadow: 'none', background: '#fffef7', padding: '28px 28px 22px' },
+    headerTitle: { fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-.02em' },
+    formButtonPrimary: { background: '#263c31', boxShadow: 'none', fontWeight: 700, textTransform: 'none', fontSize: '.92rem', height: '40px', '&:hover': { background: '#1d3a2d' } },
+    socialButtonsBlockButton: { borderColor: '#d3d3c0', background: '#ffffff', height: '40px' },
+    formFieldInput: { borderColor: '#d3d3c0', height: '40px' },
+    footer: { background: '#f4f2e6' },
+    footerActionLink: { color: '#263c31', fontWeight: 700 },
+  },
 };
 
 /** Loads Clerk from its Frontend API. Resolves null when offline or blocked, so the app keeps working. */

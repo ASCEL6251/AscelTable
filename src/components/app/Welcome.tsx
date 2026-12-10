@@ -52,7 +52,13 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset }: { c
   });
 
   return <div className="welcome">
-    <div className="welcome-art" aria-hidden="true"><img src="/dining.webp" alt="" /></div>
+    <div className="welcome-art" aria-hidden="true"><img src="/dining.webp" alt="" />
+      <div className="auth-art-copy">
+        <p className="auth-kicker"><i />Restaurant operations, in sync</p>
+        <h2>Every table.<em>In service.</em></h2>
+        <ul className="auth-points"><li>Orders, kitchen tickets and bills stay in step</li><li>Keeps working offline, syncs when you are back</li><li>Staff only see the screens for their role</li></ul>
+      </div>
+    </div>
     <main className="welcome-panel">
       <a href="/" className="brand-row"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
       {notice && <div className="notice notice-warn">{notice}{onReset && <button className="link" onClick={onReset}>Reset this device</button>}</div>}
