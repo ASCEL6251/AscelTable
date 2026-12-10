@@ -20,8 +20,8 @@ declare global { interface Window { Clerk?: ClerkLike; __internal_ClerkUICtor?: 
 let loading: Promise<ClerkLike | null> | null = null;
 
 const appearance = {
-  variables: { colorPrimary: '#254a37', colorText: '#1d2b23', borderRadius: '10px', fontFamily: 'Inter, system-ui, sans-serif' },
-  elements: { card: { boxShadow: '0 12px 40px #1d2b2314' }, footer: { background: 'transparent' } },
+  variables: { colorPrimary: '#4a7099', colorText: '#15171c', borderRadius: '8px', fontFamily: 'Inter, system-ui, sans-serif' },
+  elements: { card: { boxShadow: '0 1px 2px #0f141c0a, 0 12px 32px #0f141c14' }, footer: { background: 'transparent' } },
 };
 
 /** Loads Clerk from its Frontend API. Resolves null when offline or blocked, so the app keeps working. */

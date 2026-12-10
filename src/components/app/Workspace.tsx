@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, ChefHat, CloudOff, CloudUpload, LayoutGrid, Lock, Map as MapIcon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
+import { BarChart3, ChefHat, ChevronRight, CloudOff, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
 import { lock, useSession } from '../../client/session';
 import { settingsOf, useData } from '../../client/store';
 import { syncNow, useSync } from '../../client/sync';
@@ -88,9 +88,19 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
 
   if (!nav.length) return <div className="splash"><p>Your role has nothing to do on this device. Ask the owner to check permissions.</p><button className="btn btn-soft" onClick={lock}>Switch user</button></div>;
 
+  const current = nav.find((n) => n.view === view);
   return <div className={cx('shell', view === 'kitchen' && 'shell-dark')}>
+    <header className="titlebar">
+      <a className="tb-brand" href={`/app/${nav[0].view}`} onClick={(e) => { e.preventDefault(); navigate(nav[0].view); }} aria-label="AscelTable home"><img src="/mark.svg" width="24" height="24" alt="" /></a>
+      <nav className="tb-crumb" aria-label="Breadcrumb"><span>{restaurant.name}</span><ChevronRight size={14} /><b>{current?.label ?? ''}</b></nav>
+      <div className="tb-right">
+        <LiveStatus />
+        <ThemeToggle />
+        <button className="tb-user" onClick={lock} title={`${actor.name} · ${roleLabels[role]} · lock and switch user`}><span className="avatar xs" style={{ background: actor.color }}>{initials(actor.name)}</span></button>
+      </div>
+    </header>
     <aside className="sidebar">
-      <div className="sidebar-brand"><img src="/mark.svg" width="30" height="30" alt="" /><div><strong>{restaurant.name}</strong><small>{session.device?.name}</small></div></div>
+      <div className="sidebar-brand"><span className="ws-logo">{initials(restaurant.name)}</span><div><strong>{restaurant.name}</strong><small>{session.device?.name}</small></div></div>
       <nav aria-label="Main">
         {(['service', 'manage'] as const).map((g) => nav.some((n) => n.group === g) && <div key={g} className="nav-group">
           <span className="nav-label">{g === 'service' ? 'Service' : 'Manage'}</span>
@@ -128,9 +138,27 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
   </div>;
 }
 
+function LiveStatus() {
+  const s = useSync();
+  const offline = s.network === 'offline';
+  const label = offline ? 'Offline' : s.syncing ? 'Syncing' : s.pending ? `${s.pending} to upload` : s.live ? 'Live' : 'Connected';
+  return <button className={cx('tb-live', offline && 'off', s.problem && !offline && 'warn')} onClick={() => void syncNow()} title={s.problem ?? 'Sync now'}><i />{label}</button>;
+}
+
+export function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const flip = () => {
+    const next = !dark; setDark(next);
+    if (next) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('at-theme', next ? 'dark' : 'light'); } catch { /* private mode */ }
+  };
+  return <button className="icon-btn sm" onClick={flip} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title={dark ? 'Light theme' : 'Dark theme'}>{dark ? <Sun size={16} /> : <Moon size={16} />}</button>;
+}
+
 function SyncBadge() {
   const s = useSync();
   const offline = s.network === 'offline';
+  if (!offline && !s.problem && !s.held && !s.issues[0] && !s.pending) return null;
   const label = offline ? 'Offline' : s.syncing ? 'Syncing' : s.pending ? `${s.pending} to upload` : s.live ? 'Live' : 'Connected';
   return <div className={cx('sync', offline && 'off', s.problem && !offline && 'warn')}>
     <button onClick={() => void syncNow()} title={s.problem ?? (s.lastSync ? 'Last synced ' + new Date(s.lastSync).toLocaleTimeString() : 'Sync now')}>

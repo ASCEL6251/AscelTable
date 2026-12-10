@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChefHat, Delete, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
+import { ChefHat, Delete, Info, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
 import { actAsOwner, checkPin, signInKitchen, signInStaff, useSession } from '../../client/session';
 import { live, settingsOf, sortBy, useData } from '../../client/store';
 import { useSync } from '../../client/sync';
@@ -55,6 +55,9 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
     <main className="lock-main">
       <section className="lock-people">
         <h1>Who’s on shift?</h1>
+        {owner.me && !session.owner && <div className="alert warn" role="status"><Info size={16} /><span><b>{owner.me.user.email} has no access to {restaurant?.name}.</b> This device belongs to another restaurant. Switch to run your own restaurant here.</span><span className="spacer" />
+          <button className="btn btn-primary btn-sm" onClick={() => { if (confirm(`Remove ${restaurant?.name ?? 'this restaurant'} from this device? Unsynced changes on it will be lost.`)) onReset(); }}>Switch restaurant</button>
+          <button className="btn btn-soft btn-sm" onClick={() => owner.clerk?.signOut({ redirectUrl: '/app' })}>Sign out</button></div>}
         {visible.length ? <div className="people-grid">
           {visible.map((s) => <button key={s.id} className={cx('person', picked?.id === s.id && 'on')} onClick={() => { setPicked(s); setPin(''); setError(''); }}>
             <span className="avatar" style={{ background: s.color }}>{initials(s.name)}</span>
@@ -64,7 +67,7 @@ export function LockScreen({ owner, onReset }: { owner: OwnerContext; onReset: (
         <div className="lock-alt">
           {mode === 'kitchen' && settings.features.kitchenDisplay && <Btn variant="accent" size="lg" onClick={signInKitchen}><ChefHat size={18} /> Open kitchen display</Btn>}
           {session.owner ? <Btn variant="primary" onClick={actAsOwner}><ShieldCheck size={16} /> Continue as {session.owner.role === 'owner' ? 'owner' : 'manager'}</Btn>
-            : <a className="btn btn-ghost" href="/sign-in?redirect_url=/app"><LogIn size={16} /> Owner sign in</a>}
+            : !owner.me && <a className="btn btn-soft" href="/sign-in?redirect_url=/app"><LogIn size={16} /> Owner sign in</a>}
         </div>
       </section>
       {picked && <section className="pinpad" aria-label={`PIN for ${picked.name}`}>
