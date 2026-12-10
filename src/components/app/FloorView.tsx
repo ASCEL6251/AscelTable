@@ -1,5 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
-import { BellRing, LayoutGrid, Map as MapIcon, Minus, Plus, ReceiptText, ShoppingBag, Truck, Users } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { BellRing, Box, Expand, LayoutGrid, Map as MapIcon, Minus, Plus, ReceiptText, Rotate3d, Scan, ShoppingBag, Truck, Users, X } from 'lucide-react';
 import { openOrder as openOrderAction } from '../../client/actions';
 import { allowed, useSession } from '../../client/session';
 import { itemsOf, live, settingsOf, sortBy, useData, type State } from '../../client/store';
@@ -10,6 +10,7 @@ import { Btn, cx, Elapsed, Empty, Field, Modal, Segmented, useAction, useMoney }
 import { toPlan } from './plan';
 
 const Plan2D = lazy(() => import('../Plan2D'));
+const Restaurant3D = lazy(() => import('../Restaurant3D'));
 
 export interface TableStatus { table: Fixture; order?: Order; total: number; ready: number; unsent: number; inKitchen: number; billing: boolean }
 
@@ -37,7 +38,12 @@ export function FloorView() {
   const session = useSession();
   const fmt = useMoney();
   const [areaId, setAreaId] = useState<string>('all');
-  const [mode, setMode] = useState<'grid' | 'plan'>('grid');
+  const [mode, setMode] = useState<'grid' | 'plan' | '3d'>(() => (localStorage.getItem('asceltable.floorMode') as 'grid' | 'plan' | '3d') || 'grid');
+  const [focus, setFocus] = useState<{ id?: string; key: number }>({ key: 0 });
+  useEffect(() => { localStorage.setItem('asceltable.floorMode', mode); }, [mode]);
+  // Plan and 3D show one room at a time.
+  useEffect(() => { if (mode !== 'grid' && areaId === 'all' && areas[0]) setAreaId(areas[0].id); }, [mode, areaId, areas]);
+  const view3d = (t: TableStatus) => { setAreaId(t.table.area_id); setMode('3d'); setFocus((f) => ({ id: t.table.id, key: f.key + 1 })); };
   const [seat, setSeat] = useState<Fixture | null>(null);
   const [takeaway, setTakeaway] = useState<'takeaway' | 'delivery' | null>(null);
   const area = areas.find((a) => a.id === areaId);
@@ -66,15 +72,16 @@ export function FloorView() {
         <button role="tab" aria-selected={areaId === 'all'} className={cx('chip', areaId === 'all' && 'on')} onClick={() => setAreaId('all')}>All areas</button>
         {areas.map((a) => <button key={a.id} role="tab" aria-selected={areaId === a.id} className={cx('chip', areaId === a.id && 'on')} onClick={() => setAreaId(a.id)}>{a.name}</button>)}
       </div>
-      {area && <Segmented size="sm" value={mode} onChange={setMode} options={[['grid', <><LayoutGrid size={15} /> Grid</>], ['plan', <><MapIcon size={15} /> Plan</>]]} />}
+      {!!areas.length && <Segmented size="sm" value={mode} onChange={(m) => { setMode(m); setFocus((f) => ({ key: f.key + 1 })); }} options={[['grid', <><LayoutGrid size={15} /> Grid</>], ['plan', <><MapIcon size={15} /> Plan</>], ['3d', <><Box size={15} /> 3D</>]]} />}
     </div>
     {!statuses.length ? <Empty icon={<LayoutGrid size={30} />} title="No tables yet">{session.actor?.kind === 'owner' ? <p>Add tables in <a className="link" href="/app/layout">Floor plan</a>.</p> : <p>The owner hasn’t set up tables yet.</p>}</Empty>
+      : mode === '3d' && plan && area ? <Stage3D key={area.id} plan={plan} shown={shown} focus={focus} setFocus={setFocus} onOpen={tap} canTake={canTake} />
       : mode === 'plan' && plan && area ? <div className="plan-wrap"><Suspense fallback={<div className="loading-view">Loading plan…</div>}>
         <Plan2D layout={plan.layout} tables={plan.tables} selected="" readonly zoom={1} pan={false} snap fitVersion={0} update={() => undefined} add={() => undefined}
           select={(id) => { const t = shown.find((x) => x.table.id === id); if (t) tap(t); }} />
       </Suspense><Legend /></div>
       : <div className="table-grid">
-        {shown.map((t) => <button key={t.table.id} className={cx('table-card', t.order ? 'busy' : 'free', t.billing && 'billing', t.ready > 0 && 'ready', t.table.kind === 'round' && 'round')} onClick={() => tap(t)}>
+        {shown.map((t) => <div key={t.table.id} className="table-card-wrap"><button className={cx('table-card', t.order ? 'busy' : 'free', t.billing && 'billing', t.ready > 0 && 'ready', t.table.kind === 'round' && 'round')} onClick={() => tap(t)}>
           <div className="tc-top"><strong>{t.table.label}</strong><span className="seats"><Users size={13} /> {t.order?.guests || t.table.seats}</span></div>
           {t.order ? <>
             <div className="tc-total">{fmt(t.total)}</div>
@@ -86,7 +93,7 @@ export function FloorView() {
               {t.inKitchen > 0 && !t.ready && <span className="flag">{t.inKitchen} cooking</span>}
             </div>
           </> : <div className="tc-free">Free</div>}
-        </button>)}
+        </button><button className="tc-3d" onClick={() => view3d(t)} title={`See ${t.table.label} in 3D`} aria-label={`See ${t.table.label} in 3D`}><Box size={14} /></button></div>)}
       </div>}
     {seat && <SeatModal table={seat} onClose={() => setSeat(null)} />}
     {takeaway && <TakeawayModal type={takeaway} onClose={() => setTakeaway(null)} />}
@@ -128,4 +135,41 @@ export function TakeawayModal({ type, onClose }: { type: 'takeaway' | 'delivery'
     <Field label="Customer name" hint="Optional"><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
     <Field label="Phone" hint={type === 'delivery' ? 'Required for delivery' : 'Optional'}><input value={phone} maxLength={20} inputMode="tel" onChange={(e) => setPhone(e.target.value)} /></Field>
   </Modal>;
+}
+
+type Plan = ReturnType<typeof toPlan>;
+function Stage3D({ plan, shown, focus, setFocus, onOpen, canTake }: { plan: Plan; shown: TableStatus[]; focus: { id?: string; key: number }; setFocus: (f: (p: { id?: string; key: number }) => { id?: string; key: number }) => void; onOpen: (t: TableStatus) => void; canTake: boolean }) {
+  const fmt = useMoney();
+  const [persp, setPersp] = useState(true);
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const box = useRef<HTMLDivElement>(null);
+  const current = shown.find((t) => t.table.id === focus.id);
+  const go = (id?: string) => setFocus((f) => ({ id, key: f.key + 1 }));
+  const full = () => { const el = box.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.().catch(() => undefined); };
+  return <div className="stage3d" ref={box}>
+    <Suspense fallback={<div className="loading-view">Building the 3D room…</div>}>
+      <Restaurant3D layout={plan.layout} tables={plan.tables} selected={focus.id ?? ''} perspective={persp} focus={focus.id} focusKey={focus.key} dark={dark} select={(id) => go(id)} />
+    </Suspense>
+    <div className="stage-tools">
+      <button onClick={() => go()} title="Whole room"><Scan size={16} /><span>Whole room</span></button>
+      <button className={cx(persp && 'on')} onClick={() => setPersp((p) => !p)} title={persp ? 'Switch to top-down view' : 'Switch to perspective'}><Rotate3d size={16} /><span>{persp ? 'Perspective' : 'Top-down'}</span></button>
+      <button onClick={() => setDark((d) => !d)} title="Day or evening light"><span className="stage-dot" style={{ background: dark ? '#c6e0ae' : '#263c31' }} /><span>{dark ? 'Evening' : 'Day'}</span></button>
+      <button onClick={full} title="Full screen" aria-label="Full screen"><Expand size={16} /></button>
+    </div>
+    <div className="stage-hint">Drag to orbit · pinch or scroll to zoom · tap a table</div>
+    {current && <div className="spot-card" role="dialog" aria-label={`Table ${current.table.label}`}>
+      <button className="spot-x" onClick={() => go()} aria-label="Back to whole room"><X size={15} /></button>
+      <div className="spot-head"><b>{current.table.label}</b><span className={cx('spot-state', current.order ? (current.billing ? 'bill' : 'busy') : 'free')}>{current.order ? (current.billing ? 'Bill requested' : 'Occupied') : 'Free'}</span></div>
+      <div className="spot-meta"><span><Users size={13} /> {current.order?.guests || current.table.seats} {current.order?.guests ? 'guests' : 'seats'}</span>{current.order && <span>{fmt(current.total)}</span>}{current.order && <Elapsed since={current.order.opened_at} warnAfter={60} />}</div>
+      {(current.ready > 0 || current.unsent > 0 || current.inKitchen > 0) && <div className="tc-flags">
+        {current.ready > 0 && <span className="flag flag-ready"><BellRing size={12} /> {current.ready} ready</span>}
+        {current.unsent > 0 && <span className="flag flag-unsent">{current.unsent} not sent</span>}
+        {current.inKitchen > 0 && <span className="flag">{current.inKitchen} cooking</span>}
+      </div>}
+      {(current.order || canTake) && <Btn variant="primary" onClick={() => onOpen(current)}>{current.order ? 'Open order' : 'Seat guests'}</Btn>}
+    </div>}
+    <div className="stage-strip" role="tablist" aria-label="Jump to a table">
+      {shown.map((t) => <button key={t.table.id} role="tab" aria-selected={focus.id === t.table.id} className={cx('strip-chip', t.order ? (t.billing ? 'bill' : 'busy') : 'free', focus.id === t.table.id && 'on')} onClick={() => go(t.table.id)}>{t.table.label}</button>)}
+    </div>
+  </div>;
 }

@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { gsap } from 'gsap';
 import { isTable,type Layout,type Table } from '../lib/model';
-export default function Restaurant3D({layout,tables,select,selected,perspective}:{layout:Layout;tables:Table[];select:(id:string)=>void;selected:string;perspective:boolean}){
-  const mount=useRef<HTMLDivElement>(null), runtime=useRef<{angle:(value:boolean)=>void;paint:(current:Table[],selected:string)=>void}|null>(null);
+export default function Restaurant3D({layout,tables,select,selected,perspective,focus,focusKey=0,dark=false}:{layout:Layout;tables:Table[];select:(id:string)=>void;selected:string;perspective:boolean;focus?:string;focusKey?:number;dark?:boolean}){
+  const mount=useRef<HTMLDivElement>(null), runtime=useRef<{angle:(value:boolean)=>void;paint:(current:Table[],selected:string)=>void;look:(id?:string)=>void}|null>(null);
   const pick=useRef(select),[failed,setFailed]=useState(false);
   pick.current=select;
   useEffect(()=>{
@@ -13,7 +13,7 @@ export default function Restaurant3D({layout,tables,select,selected,perspective}
     let renderer:THREE.WebGLRenderer;
     try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false})}catch{setFailed(true);return}
     const scene=new THREE.Scene();
-    scene.background=new THREE.Color('#dfe6dc');
+    scene.background=new THREE.Color(dark?'#16231c':'#dfe6dc');scene.fog=new THREE.Fog(dark?'#16231c':'#dfe6dc',extentOf(layout)*2.2,extentOf(layout)*6);
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
     renderer.domElement.setAttribute('aria-label','Orbitable 3D restaurant. Select a table from the table list for keyboard access.');
     host.appendChild(renderer.domElement);
@@ -52,6 +52,18 @@ export default function Restaurant3D({layout,tables,select,selected,perspective}
       if(animate&&!reduced)tween=gsap.to(camera.position,{...coords,duration:.55,onUpdate:()=>controls.update(),ease:'power2.inOut'});
       else{camera.position.set(coords.x,coords.y,coords.z);controls.update()}
     };
+    // Fly to one table ("view this spot"); without an id, return to the whole room.
+    const look=(id?:string)=>{
+      const object=id?layout.objects.find(o=>o.id===id):undefined;
+      if(!object){angle(camera===perspectiveCamera);gsap.to(controls.target,{x:left,y:0,z:top,duration:reduced?0:.6,ease:'power2.inOut'});return}
+      tween?.kill();
+      if(camera!==perspectiveCamera){perspectiveCamera.position.copy(camera.position);camera=perspectiveCamera;controls.object=perspectiveCamera}
+      const span=Math.max(object.w,object.h)+2.6;
+      const to={x:object.x+span*.9,y:span*.95,z:object.y+span*1.15};
+      if(reduced){camera.position.set(to.x,to.y,to.z);controls.target.set(object.x,.6,object.y);controls.update();return}
+      gsap.to(controls.target,{x:object.x,y:.6,z:object.y,duration:.8,ease:'power2.inOut'});
+      tween=gsap.to(camera.position,{...to,duration:.8,ease:'power2.inOut',onUpdate:()=>controls.update()});
+    };
     const sunlight=new THREE.DirectionalLight(0xffeed5,2.4);
     sunlight.position.set(left-extent/2,extent+2,top+extent/2);sunlight.target.position.set(left,0,top);
     sunlight.castShadow=true;sunlight.shadow.mapSize.set(1024,1024);sunlight.shadow.bias=-.0003;
@@ -81,6 +93,7 @@ export default function Restaurant3D({layout,tables,select,selected,perspective}
           box(chair,.33,.1,.33,0,.37,0,'#63755c');box(chair,.33,.30,.075,0,.53,.15,'#63755c');
           for(const dx of [-.12,.12])for(const dz of [-.11,.11])box(chair,.048,.35,.048,dx,.175,dz,'#665440');
         }
+        group.add(labelSprite(object.label||'',object.w));
         const indicator=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),mat('#abc495'));indicator.position.y=.95;group.add(indicator);indicators.set(object.id,indicator);
       }else{
         const heights={wall:2.2,partition:1.35,entrance:.12,exit:.12,chair:.47,kitchen:1.05,counter:.88};
@@ -111,15 +124,31 @@ export default function Restaurant3D({layout,tables,select,selected,perspective}
     renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointerup',up);
     const resize=new ResizeObserver(resizeView);
     resize.observe(host);resizeView();
-    angle(perspective,false);paint(tables,selected);runtime.current={angle,paint};
+    angle(perspective,false);paint(tables,selected);runtime.current={angle,paint,look};if(focus)look(focus);
     renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
     return ()=>{
       runtime.current=null;tween?.kill();resize.disconnect();renderer.setAnimationLoop(null);controls.dispose();
-      scene.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();(obj.material as THREE.Material).dispose()}});
+      scene.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();(obj.material as THREE.Material).dispose()}if(obj instanceof THREE.Sprite){obj.material.map?.dispose();obj.material.dispose()}});
       renderer.dispose();renderer.domElement.remove();
     };
-  },[layout]);
-  useEffect(()=>runtime.current?.angle(perspective),[perspective]);
+  },[layout,dark]);
+  const firstLook=useRef(true);
+  useEffect(()=>{if(firstLook.current){firstLook.current=false;return}runtime.current?.look(focus)},[focus,focusKey]);
+  const firstAngle=useRef(true);
+  useEffect(()=>{if(firstAngle.current){firstAngle.current=false;return}runtime.current?.angle(perspective)},[perspective]);
   useEffect(()=>runtime.current?.paint(tables,selected),[tables,selected]);
-  return failed?<div className="empty-box plan-canvas"><div><h3>3D is unavailable on this device</h3><p className="muted">Switch to the 2D floor plan to continue.</p></div></div>:<div className="plan-canvas three-canvas" ref={mount}/>;
+  return failed?<div className="empty-box plan-canvas"><div><h3>3D is unavailable on this device</h3><p className="muted">Switch to the 2D floor plan to continue.</p></div></div>:<div className="plan-canvas three-canvas" ref={mount} tabIndex={0} onKeyDown={e=>{if(e.key==='Escape')runtime.current?.look()}}/>;
+}
+
+function extentOf(layout:Layout){return Math.max(layout.width,layout.depth)}
+/** Table number floating above the table, readable from any angle. */
+function labelSprite(text:string,width:number){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;
+  const ctx=canvas.getContext('2d')!;
+  ctx.fillStyle='rgba(16,30,24,.86)';ctx.beginPath();ctx.roundRect(28,24,200,80,40);ctx.fill();
+  ctx.fillStyle='#f4f4e5';ctx.font='700 52px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text.slice(0,6),128,66);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,transparent:true}));
+  const size=Math.max(.55,Math.min(.9,width*.6));sprite.scale.set(size,size/2,1);sprite.position.y=1.35;sprite.renderOrder=10;
+  return sprite;
 }

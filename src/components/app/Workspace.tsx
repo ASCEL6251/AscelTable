@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { BarChart3, ChefHat, ChevronDown, KeyRound, ShieldCheck, CloudOff, Download, LogOut, Share, X, CloudUpload, LayoutGrid, Lock, Map as MapIcon, Moon, ReceiptText, RefreshCw, Settings as SettingsIcon, ShoppingBag, Sun, Users, UtensilsCrossed, Wallet, AlertTriangle } from 'lucide-react';
 import { actAsOwner, clearStaffTokens, isPersonalDevice, lock, useSession } from '../../client/session';
 import { live, settingsOf, sortBy, useData } from '../../client/store';
@@ -186,15 +187,17 @@ function InstallButton() {
     if (app.ios) { setIosHelp(true); return; }
     if (await app.install()) toast('AscelTable is installed. Open it from your home screen.');
   };
+  // On phones the hint spans the screen; point its arrow at the button.
+  const place = (el: HTMLButtonElement | null) => { if (el) { const r = el.getBoundingClientRect(); const root = document.documentElement.style; root.setProperty('--arrow-x', `${Math.max(16, r.left + r.width / 2 - 12)}px`); root.setProperty('--hint-top', `${r.bottom + 38}px`); root.setProperty('--hint-right', `${Math.max(8, innerWidth - r.right - 8)}px`); root.setProperty('--arrow-r', `${r.width / 2 + 7}px`); } };
   return <div className="install">
-    <button className="tb-install" onClick={() => void click()} title="Install AscelTable on this device"><Download size={15} /><span>Install app</span></button>
-    {hint && <div className="install-hint" role="status">
+    <button ref={place} className="tb-install" onClick={() => void click()} title="Install AscelTable on this device"><Download size={15} /><span>Install app</span></button>
+    {hint && createPortal(<div className="install-hint" role="status">
       <span className="install-arrow" aria-hidden="true" />
       <b>Install AscelTable</b>
       <span>Open it from your home screen like an app, full screen, and stay signed in.</span>
       <div className="install-hint-actions"><button className="btn btn-primary btn-sm" onClick={() => void click()}><Download size={14} /> Install</button><button className="link small" onClick={seen}>Not now</button></div>
       <button className="install-x" onClick={seen} aria-label="Close"><X size={14} /></button>
-    </div>}
+    </div>, document.body)}
     {iosHelp && <Modal title="Add AscelTable to your Home Screen" onClose={() => setIosHelp(false)}>
       <ol className="ios-steps">
         <li>Tap the <b>Share</b> button <Share size={15} /> in Safari’s toolbar.</li>
