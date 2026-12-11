@@ -23,6 +23,10 @@ export interface GuestSource {
   tracked: TrackedRequest[];
 }
 
+/** Nothing more can change on the guest's screen: refused, closed, answered, or every dish served. */
+const settled = (t: TrackedRequest) => t.status === 'declined' || t.status === 'done'
+  || (t.status === 'accepted' && (t.kind !== 'order' || ((t.items ?? []).length > 0 && t.items.every((i) => i.status === 'void' || i.status === 'served'))));
+
 /** Live source: the public guest API, polling the status of this phone's requests. */
 export function useLiveSource(code: string): GuestSource {
   const [menu, setMenu] = useState<GuestMenuData | null>(null);
@@ -47,15 +51,27 @@ export function useLiveSource(code: string): GuestSource {
   useEffect(() => {
     if (!ids.length) return;
     let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Quick while staff have not answered, slower while the kitchen cooks, paused in the background,
+    // finished once nothing can change; backs off when the server says slow down.
     const poll = async () => {
+      if (stop) return;
+      let wait = 15_000;
+      if (document.visibilityState === 'hidden') { timer = setTimeout(poll, 5_000); return; }
       try {
         const r = await fetch(`${base}/status?ids=${ids.join(',')}`);
-        if (r.ok && !stop) setTracked((await r.json()).requests);
-      } catch { /* next poll */ }
+        if (r.status === 429) wait = 60_000;
+        else if (r.ok && !stop) {
+          const list = (await r.json()).requests as TrackedRequest[];
+          setTracked(list);
+          if (list.some((t) => t.status === 'new')) wait = 5_000;
+          else if (list.length && list.every(settled)) return;
+        }
+      } catch { wait = 20_000; }
+      if (!stop) timer = setTimeout(poll, wait);
     };
     void poll();
-    const t = setInterval(poll, 4000);
-    return () => { stop = true; clearInterval(t); };
+    return () => { stop = true; clearTimeout(timer); };
   }, [base, ids.join(',')]);
   return {
     menu, error,

@@ -9,6 +9,8 @@ export interface AppEnv {
   RL_API: RateLimit;
   RL_AUTH: RateLimit;
   RL_PUBLIC: RateLimit;
+  RL_IP: RateLimit;
+  RL_BURST: RateLimit;
   PUBLIC_ORIGIN: string;
   QR_ORIGIN?: string;
   ALLOWED_ORIGINS: string;

@@ -20,11 +20,19 @@
   "kv_namespaces": [{ "binding": "CACHE", "id": "40b6296aeb9c4ecf8c94c54a8a648eff" }],
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "RestaurantHub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RestaurantHub"] }],
-  // Edge rate limits (per key, per 60s). Redis (Upstash) adds longer windows when configured.
+  // Edge rate limits (per key, per window). Redis (Upstash) adds longer windows when configured.
+  //  RL_IP     every API call, per client IP: stops a single source flooding. High because a whole
+  //            restaurant (staff devices + guests on its Wi-Fi) and mobile carrier NAT share one IP.
+  //  RL_BURST  same key over 10s: cuts short bursts long before the minute window fills.
+  //  RL_API    per signed-in owner/manager and per paired device.
+  //  RL_PUBLIC guest QR pages, per IP.
+  //  RL_AUTH   sign-in, pairing, PIN, uploads, guest orders: small on purpose.
   "ratelimits": [
     { "name": "RL_API", "namespace_id": "74101", "simple": { "limit": 900, "period": 60 } },
     { "name": "RL_AUTH", "namespace_id": "74102", "simple": { "limit": 12, "period": 60 } },
-    { "name": "RL_PUBLIC", "namespace_id": "74103", "simple": { "limit": 120, "period": 60 } }
+    { "name": "RL_PUBLIC", "namespace_id": "74103", "simple": { "limit": 600, "period": 60 } },
+    { "name": "RL_IP", "namespace_id": "74104", "simple": { "limit": 2000, "period": 60 } },
+    { "name": "RL_BURST", "namespace_id": "74105", "simple": { "limit": 150, "period": 10 } }
   ],
   // Public settings. Secrets (INSFORGE_API_KEY, DEVICE_TOKEN_PEPPER, optional UPSTASH_REDIS_REST_URL /
   // UPSTASH_REDIS_REST_TOKEN) are set with `wrangler secret put`; locally they live in .dev.vars.

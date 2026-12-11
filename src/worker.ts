@@ -56,8 +56,18 @@ async function serveMedia(request: Request, env: AppEnv, url: URL) {
 
 // Owner-uploaded dish photos from R2. Keys are <restaurant uuid>/<uuid>.<webp|jpg>; nothing else is served.
 const photoKey = /^\/photos\/([0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:webp|jpg))$/;
-async function servePhoto(request: Request, env: AppEnv, key: string) {
+async function servePhoto(request: Request, env: AppEnv, ctx: ExecutionContext, key: string) {
   if (!env.PHOTOS) return new Response('Not found', { status: 404 });
+  // Photos never change (new upload = new key), so the edge cache answers repeat loads without touching R2.
+  const edge = caches.default;
+  const cacheKey = new Request(new URL('/photos/' + key, env.PUBLIC_ORIGIN).toString());
+  const hit = await edge.match(cacheKey);
+  if (hit) {
+    if (request.headers.get('If-None-Match') && request.headers.get('If-None-Match') === hit.headers.get('ETag')) return new Response(null, { status: 304, headers: hit.headers });
+    return request.method === 'HEAD' ? new Response(null, { headers: hit.headers }) : hit;
+  }
+  const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
+  try { if (!(await env.RL_IP.limit({ key: 'ip:' + ip })).success) return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '60' } }); } catch { /* local: no binding */ }
   const object = await env.PHOTOS.get(key);
   if (!object) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   const headers = new Headers();
@@ -66,7 +76,10 @@ async function servePhoto(request: Request, env: AppEnv, key: string) {
   headers.set('ETag', object.httpEtag);
   headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
   if (request.headers.get('If-None-Match') === object.httpEtag) return new Response(null, { status: 304, headers });
-  return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+  if (request.method === 'HEAD') return new Response(null, { headers });
+  const data = await object.arrayBuffer();
+  ctx.waitUntil(edge.put(cacheKey, new Response(data, { headers })).catch(() => undefined));
+  return new Response(data, { headers });
 }
 
 export default {
@@ -81,7 +94,7 @@ export default {
       return response.status === 101 ? response : securityHeaders(response, env, url.pathname);
     }
     const photo = photoKey.exec(url.pathname);
-    if (photo && (request.method === 'GET' || request.method === 'HEAD')) return securityHeaders(await servePhoto(request, env, photo[1]), env, url.pathname);
+    if (photo && (request.method === 'GET' || request.method === 'HEAD')) return securityHeaders(await servePhoto(request, env, ctx, photo[1]), env, url.pathname);
     if (url.pathname.startsWith('/photos/')) return new Response('Not found', { status: 404 });
     // Landing-page media: answer byte ranges so Safari and iOS can stream the video.
     if (url.pathname.startsWith('/media/') && (request.method === 'GET' || request.method === 'HEAD')) {

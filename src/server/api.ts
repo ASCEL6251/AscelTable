@@ -17,7 +17,7 @@ type Ctx = { request: Request; env: AppEnv; exec: ExecutionContext; url: URL; ip
 type Handler = (c: Ctx) => Promise<Response>;
 
 const json = (value: unknown, status = 200, headers: HeadersInit = {}) =>
-  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+  new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin', ...headers } });
 
 const uuid = z.string().uuid();
 const deviceMode = z.enum(['floor', 'kitchen', 'cashier', 'any']);
@@ -580,7 +580,11 @@ route('GET', '/guest/:code/menu', async (c) => {
     menu = (await rpc<Record<string, unknown> | null>(c.env, 'app_guest_menu', { p_code: code })) ?? { none: true };
     await store.set('gmenu:' + code, menu, 30);
   }
-  if ('none' in menu) throw new Fault(404, 'This table QR code is not active. Please ask the staff.', 'not_found');
+  if ('none' in menu) {
+    // Guessing codes costs the guesser: a few misses a minute per network, then 429.
+    await limit(c.env.RL_AUTH, 'gbad:' + c.ip, 'Too many requests. Wait a minute and try again.');
+    throw new Fault(404, 'This table QR code is not active. Please ask the staff.', 'not_found');
+  }
   return json(menu);
 });
 
@@ -631,7 +635,10 @@ export async function handleApi(request: Request, env: AppEnv, exec: ExecutionCo
     }
     // Browsers attach Origin to cross-site requests; only our own origins may call the API from a page.
     if (origin && !allowed.includes(origin)) throw new Fault(403, 'Requests must come from AscelTable.', 'bad_origin');
-    await limit(env.RL_PUBLIC, 'ip:' + ip);
+    // Two windows per source IP: a 10-second burst cap and a per-minute ceiling.
+    await limit(env.RL_BURST, 'ip:' + ip);
+    await limit(env.RL_IP, 'ip:' + ip);
+    if (path.startsWith('/guest/')) await limit(env.RL_PUBLIC, 'g:' + ip, 'Too many requests. Wait a minute and try again.');
     for (const r of compiled) {
       if (r.method !== request.method) continue;
       const m = r.pattern.exec(path);
@@ -644,7 +651,15 @@ export async function handleApi(request: Request, env: AppEnv, exec: ExecutionCo
     }
     throw new Fault(404, 'Not found.', 'not_found');
   } catch (error) {
-    if (error instanceof Fault) return json({ error: error.message, code: error.code }, error.status, cors);
+    if (error instanceof Fault) {
+      // Security-relevant refusals go to Workers Logs; the IP is stored only as a short keyed hash.
+      if (error.status === 429 || error.code === 'bad_origin') {
+        const who = await hashToken(env, 'ip:' + ip).then((h) => h.slice(0, 12), () => 'n/a');
+        console.warn(JSON.stringify({ event: error.code, method: request.method, path: path.replace(/[0-9a-f-]{36}/g, ':id'), ip: who }));
+      }
+      const retry: Record<string, string> = error.status === 429 ? { 'Retry-After': '60' } : {};
+      return json({ error: error.message, code: error.code }, error.status, { ...cors, ...retry });
+    }
     console.error('api error', path, error instanceof Error ? error.stack : error);
     return json({ error: 'Something went wrong on our side. Try again.', code: 'server_error' }, 500, cors);
   }
