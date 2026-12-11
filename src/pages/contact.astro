@@ -132,6 +132,21 @@ const faqs: [string, string][] = [
       </form>
     </section>
 
+    <div class="cpop" data-cpop hidden>
+      <div class="cpop-backdrop" data-cpop-skip aria-hidden="true"></div>
+      <div class="cpop-panel" role="dialog" aria-modal="true" aria-label="Contact AscelTable">
+        <div class="cpop-top">
+          <p class="cpop-k"><span class="cpop-dot" aria-hidden="true"></span>Takes under a minute</p>
+          <button type="button" class="cpop-x" data-cpop-skip aria-label="Close">×</button>
+        </div>
+        <div class="cpop-slot" data-cpop-slot></div>
+        <div class="cpop-foot">
+          <button type="button" class="cpop-skip" data-cpop-skip><span data-cpop-skip-label data-skip="Skip for now" data-close="Close and view contact details">Skip for now</span> <span aria-hidden="true">→</span></button>
+          <span class="cpop-note">See our email, phone and offices instead.</span>
+        </div>
+      </div>
+    </div>
+
     <section class="site-width ct-split">
       <div class="ct-panel">
         <p class="ct-k">Offices</p>
@@ -188,6 +203,7 @@ const faqs: [string, string][] = [
 
 <script>
   import { wizard } from '../client/wizard';
+  import { contactPopup } from '../client/contact-popup';
   // Messages land in the Ascelstack enquiries inbox (ascelstack.com allows this site through CORS).
   const ENDPOINT = import.meta.env.DEV ? 'http://localhost:4330/api/inquiries' : 'https://ascelstack.com/api/inquiries';
   const form = document.querySelector<HTMLFormElement>('[data-contact]');
@@ -223,6 +239,7 @@ const faqs: [string, string][] = [
       },
     });
     form.querySelector('[data-again]')?.addEventListener('click', () => { wiz.reset(); startedAt = Date.now(); });
+    contactPopup(form);
   }
 </script>
 
@@ -306,4 +323,25 @@ const faqs: [string, string][] = [
   @media(max-width:900px){.ct-form{grid-template-columns:1fr;gap:22px}}
   @media(max-width:600px){.wz{min-height:0;padding:20px}.wz-step{min-height:0}.wz-row{grid-template-columns:1fr auto}.wz-row-a{grid-column:1/-1;grid-row:2}.wz-enter{display:none}.wz-next{flex:1}}
   @media(prefers-reduced-motion:reduce){.wz-in-f,.wz-in-b,.wz-done,.wz-loader{animation:none}.wz-bar{transition:none}}
+  /* Contact popup: the form opens here first; "Skip for now" puts it back in the page */
+  html.cpop-lock,html.cpop-lock body{overflow:hidden}
+  .cpop{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:clamp(12px,3vw,32px);overscroll-behavior:contain}
+  .cpop[hidden]{display:none}
+  .cpop-backdrop{position:absolute;inset:0;background:#0d1c14b8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .35s}
+  .cpop.is-in .cpop-backdrop{opacity:1}
+  .cpop-panel{position:relative;width:min(720px,100%);max-height:calc(100dvh - 2*clamp(12px,3vw,32px));overflow-y:auto;overscroll-behavior:contain;display:grid;gap:12px;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1);scrollbar-width:thin}
+  .cpop.is-in .cpop-panel{opacity:1;transform:none}
+  .cpop-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .cpop-k{display:inline-flex;align-items:center;gap:9px;font:600 .72rem "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+  .cpop-dot{width:8px;height:8px;border-radius:50%;background:#c6e0ae;box-shadow:0 0 0 4px #c6e0ae40}
+  .cpop-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff59;background:#ffffff1a;color:#fff;font-size:1.4rem;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+  .cpop-x:hover{background:#ffffff38}
+  .cpop-slot .wz{box-shadow:0 40px 90px -30px #00000080}
+  .cpop-foot{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:6px 16px;flex-wrap:wrap;text-align:center;padding:14px 0 4px}
+  .cpop-skip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid #ffffff66;background:#1f3a2c;color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 12px 30px -10px #0009;transition:background .2s,color .2s}
+  .cpop-skip:hover{background:#fff;color:#1d2b23}
+  .cpop-skip:focus-visible,.cpop-x:focus-visible{outline:2px solid #c6e0ae;outline-offset:3px}
+  .cpop-note{font-size:.84rem;color:#ffffffd9;text-shadow:0 1px 8px #0009}
+  @media(max-width:600px){.cpop{padding:0;place-items:stretch}.cpop-panel{width:100%;height:100dvh;max-height:100dvh;align-content:start;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}.cpop-skip{width:100%;justify-content:center}}
+  @media(prefers-reduced-motion:reduce){.cpop-backdrop,.cpop-panel{transition:none}}
 </style>
