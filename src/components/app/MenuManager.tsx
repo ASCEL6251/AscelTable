@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { GripVertical, Pencil, Plus, Search, Trash2, UtensilsCrossed } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Check, GripVertical, ImageOff, ImagePlus, Pencil, Plus, Search, Trash2, Upload, UtensilsCrossed } from 'lucide-react';
+import { DISH_PHOTOS, photoFor, photoUrl, validPhoto } from '../../lib/dish-photos';
 import { saveRow, saveRows } from '../../client/actions';
+import { isDemo, savedDevice, uploadDishPhoto } from '../../client/api';
 import { live, settingsOf, sortBy, uid, useData } from '../../client/store';
 import { fromMinor, toMinor } from '../../lib/billing';
 import type { Category, Item, ItemOption } from '../../lib/types';
@@ -84,17 +86,30 @@ function ItemEditor({ item, categories, onClose }: { item: Partial<Item>; catego
     station: item.station ?? '', available: item.available ?? true,
   });
   const [options, setOptions] = useState<ItemOption[]>(item.options ?? []);
+  const [image, setImage] = useState(item.image ?? '');
+  const [picking, setPicking] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    try { setImage(await uploadDishPhoto(file, savedDevice()?.restaurant_id ?? '')); setPicking(false); toast('Photo added'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'The upload failed.', 'error'); }
+    finally { setUploading(false); if (fileInput.current) fileInput.current.value = ''; }
+  };
   const [busy, run] = useAction();
   const set = (k: keyof typeof form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
   const save = () => run(async () => {
     if (!form.name.trim()) throw new Error('Enter a name.');
     if (!form.price || toMinor(form.price, settings.currency) < 0) throw new Error('Enter a price.');
+    if (!validPhoto(image.trim(), savedDevice()?.restaurant_id, isDemo())) throw new Error('Upload a photo or choose one from the list.');
     const row = {
       name: form.name.trim(), short_code: form.short_code.trim(), description: form.description.trim(), price: toMinor(form.price, settings.currency),
       tax_rate: Math.round(Number(form.tax_rate || 0) * 100), diet: form.diet, category_id: form.category_id, station: form.station, available: form.available,
+      image: image.trim(),
       options: options.filter((o) => o.name.trim()).map((o) => ({ ...o, name: o.name.trim(), group: o.group.trim() || 'Extras' })),
     };
-    await saveRow('item', item.id ? { id: item.id, ...row } : { id: uid(), ...row, position: Date.now() % 1_000_000, image: '', deleted: false });
+    await saveRow('item', item.id ? { id: item.id, ...row } : { id: uid(), ...row, position: Date.now() % 1_000_000, deleted: false });
     onClose();
   }, 'Dish saved');
   return <Modal wide title={item.id ? `Edit ${item.name}` : 'New dish'} onClose={onClose} footer={<>
@@ -111,6 +126,28 @@ function ItemEditor({ item, categories, onClose }: { item: Partial<Item>; catego
       <Field label="Short code" hint="Type it in search for speed"><input value={form.short_code} maxLength={12} onChange={(e) => set('short_code', e.target.value.toUpperCase())} /></Field>
     </div>
     <Field label="Description" hint="Optional"><input value={form.description} maxLength={400} onChange={(e) => set('description', e.target.value)} /></Field>
+    <fieldset className="box dish-photo">
+      <legend>Photo</legend>
+      <div className="dp-row">
+        <div className={cx('dp-preview', uploading && 'sk')}>{uploading ? null : image ? <img src={image} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} onLoad={(e) => { e.currentTarget.style.visibility = ''; }} /> : <ImageOff size={22} />}</div>
+        <div className="dp-body">
+          <p className="muted small">Guests see this on the QR menu. Upload your own photo, or pick a free one.</p>
+          <div className="dp-actions">
+            <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => void upload(e.target.files?.[0])} />
+            <Btn size="sm" variant="primary" busy={uploading} onClick={() => fileInput.current?.click()}><Upload size={14} /> {uploading ? 'Uploading…' : 'Upload photo'}</Btn>
+            <Btn size="sm" onClick={() => setPicking(!picking)}><ImagePlus size={14} /> {picking ? 'Hide free photos' : 'Free photos'}</Btn>
+            {!image && photoFor(form.name) && <Btn size="sm" variant="ghost" onClick={() => setImage(photoFor(form.name))}>Use photo for “{form.name.trim()}”</Btn>}
+            {image && <Btn size="sm" variant="ghost" onClick={() => setImage('')}>Remove</Btn>}
+          </div>
+        </div>
+      </div>
+      {picking && <div className="dp-grid" role="listbox" aria-label="Free dish photos">
+        {DISH_PHOTOS.map(([slug, name]) => { const url = photoUrl(slug); return <button key={slug} type="button" role="option" aria-selected={image === url} className={cx('dp-pick', image === url && 'on')} onClick={() => { setImage(url); setPicking(false); }}>
+          <img src={url} alt="" loading="lazy" /><span>{name}</span>{image === url && <i><Check size={13} /></i>}
+        </button>; })}
+      </div>}
+      <p className="muted small">Free photos from Wikimedia Commons · <a href="/menu/credits.html" target="_blank" rel="noopener">credits</a></p>
+    </fieldset>
     <fieldset className="box">
       <legend>Options & add-ons</legend>
       <p className="muted small">Group name “Size” or “Portion” makes guests pick one. Other groups allow several.</p>

@@ -16,6 +16,7 @@ import { CashierView } from './CashierView';
 import { BillsView } from './BillsView';
 import { OrdersView } from './OrdersView';
 import { useGuestAlerts } from './GuestInbox';
+import { ViewSkeleton } from './Skeleton';
 
 const Dashboard = lazy(() => import('./Dashboard'));
 const MenuManager = lazy(() => import('./MenuManager'));
@@ -112,7 +113,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
 
   const current = nav.find((n) => n.view === view);
 
-  return <div className={cx('shell', view === 'kitchen' && 'shell-dark')}>
+  return <div className={cx('shell', view === 'kitchen' && 'shell-kitchen')}>
     <header className="titlebar">
       <a className="tb-brand" href={`/app/${nav[0].view}`} onClick={(e) => { e.preventDefault(); navigate(nav[0].view); }} aria-label="AscelTable home"><img src="/mark.svg" width="26" height="26" alt="" /><span className="tb-word">Ascel<b>Table</b></span></a>
       <span className="tb-sep" aria-hidden="true" />
@@ -149,7 +150,7 @@ export function Workspace({ owner, onUnpair }: { owner: OwnerContext; onUnpair: 
     </aside>
     <main className="main">
       {restaurant.status !== 'active' && <div className="banner banner-warn"><AlertTriangle size={16} /> This workspace is {restaurant.status}. Contact AscelTable support.</div>}
-      <Suspense fallback={<div className="loading-view">Loading…</div>}>
+      <Suspense fallback={<ViewSkeleton />}>
         {view === 'floor' && <FloorView />}
         {view === 'orders' && <OrdersView />}
         {view === 'kitchen' && <KitchenView />}

@@ -235,8 +235,14 @@ function burst(parent:T.Object3D,x:number,y:number,z:number,color:string){
 }
 export async function createServiceScene(host:HTMLElement,onContextChange:(available:boolean)=>void){
   const assets=await loadStoryAssets();
-  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+  // Phones and low-core devices get a lighter pipeline: no MSAA, a capped
+  // pixel ratio that drops further if frames run long, and smaller shadows.
+  const lowPower=matchMedia('(pointer:coarse)').matches||Math.min(window.screen.width,window.screen.height)<700||
+    (navigator.hardwareConcurrency??8)<=4;
+  const maxRatio=Math.min(devicePixelRatio,lowPower?1.35:1.65),minRatio=Math.min(devicePixelRatio,lowPower?.9:1.2);
+  let ratio=maxRatio;
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:!lowPower,powerPreference:'high-performance'});
+  renderer.setClearColor(0x000000,0);renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.domElement.setAttribute('aria-hidden','true');
@@ -246,7 +252,7 @@ export async function createServiceScene(host:HTMLElement,onContextChange:(avail
   const world=group(scene);
   const wide=new T.HemisphereLight(0xffe9d3,0x515a4e,1.76);
   const sun=new T.DirectionalLight(0xffe0b9,3.0);sun.position.set(-7,13,5);
-  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  sun.castShadow=true;sun.shadow.mapSize.setScalar(lowPower?512:1024);
   Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,far:36});sun.shadow.bias=-.00015;sun.shadow.normalBias=.030;sun.shadow.radius=3;
   const rim=new T.DirectionalLight(0xa6cecd,1.55);rim.position.set(6,5,-8);
   const diningLight=new T.PointLight(0xffc486,9.5,7,2);
@@ -306,6 +312,19 @@ export async function createServiceScene(host:HTMLElement,onContextChange:(avail
   const target=new T.Vector3();
   let width=0,height=0,lastMoment=-1,lastGuestView='',lastChefView='',lastWaiterView=-1;
   let lastProgress=-1,lastTime=-1;
+  let lastFrame=0,frameCost=0,frameSamples=0;
+  function adapt(moving:boolean){
+    const now=performance.now(),gap=now-lastFrame;
+    lastFrame=now;
+    if(!moving)return;
+    if(gap<=0||gap>250){frameSamples=0;frameCost=0;return}
+    frameCost=frameSamples?frameCost*.9+gap*.1:gap;
+    if(++frameSamples<40||frameCost<24||ratio<=minRatio)return;
+    ratio=Math.max(minRatio,ratio-.15);
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width,height,false);
+    frameSamples=0;
+  }
   let contextLost=false;
   function onContextLost(){
     contextLost=true;
@@ -347,6 +366,7 @@ export async function createServiceScene(host:HTMLElement,onContextChange:(avail
       }
     }
     if(progress===lastProgress&&time===lastTime&&moment===lastMoment&&!resized)return true;
+    adapt(progress!==lastProgress);
     if(progress!==lastProgress||resized)plotCamera(progress);
     lastProgress=progress;lastTime=time;
     if(moment!==lastMoment){
@@ -513,9 +533,17 @@ export async function createServiceScene(host:HTMLElement,onContextChange:(avail
     renderer.render(scene,camera);
     return true;
   }
+  // Compile shaders and upload textures before the first frame so the
+  // first scroll after load does not stall on the GPU driver.
+  camera.aspect=(host.clientWidth||1)/(host.clientHeight||1);
+  plotCamera(0);
+  try{await renderer.compileAsync(scene,camera)}catch{}
+  for(const texture of [assets.floorMaterial.map,assets.floorMaterial.normalMap,assets.wood.map,assets.wood.normalMap])
+    if(texture)renderer.initTexture(texture);
   host.append(renderer.domElement);
   return {
     render,
+    lowPower,
     dispose(){
       renderer.domElement.removeEventListener('webglcontextlost',onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored',onContextRestored);

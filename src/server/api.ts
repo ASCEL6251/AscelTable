@@ -10,6 +10,7 @@ import { authorize, entityList, validateRow, type Actor, type Rejection } from '
 import { checkPassword, hashPassword, issueStaffToken, STAFF_KEEP_HOURS, passwordProblem, pinMac, sameText, verifyStaffToken, weakPin } from './staffauth';
 import { normalizeSettings } from '../lib/settings';
 import { checkTarget, newQrCode } from '../lib/qr';
+import { validPhoto } from '../lib/dish-photos';
 import type { ActorRole, Entity, Settings, StaffRole } from '../lib/types';
 
 type Ctx = { request: Request; env: AppEnv; exec: ExecutionContext; url: URL; ip: string; params: Record<string, string> };
@@ -153,6 +154,30 @@ route('PATCH', '/restaurants/:rid', async (c) => {
   await Promise.all([forgetContext(c.env, c.params.rid), forgetMemberships(c.env, user.id)]);
   notify(c, c.params.rid, 0, 'owner', ['restaurant']);
   return json(updated);
+});
+
+// Dish photos: the browser resizes to WebP first, so a real photo is well under the cap.
+const PHOTO_MAX = 600_000;
+route('POST', '/restaurants/:rid/photos', async (c) => {
+  const user = await requireClerk(c);
+  const member = await requireMember(c.env, user, c.params.rid);
+  if (member.role === 'manager' && !(await restaurantContext(c.env, c.params.rid)).settings.manager.menu) throw new Fault(403, 'Only the owner can change the menu.', 'forbidden');
+  if (!c.env.PHOTOS) throw new Fault(503, 'Photo uploads are not available right now.', 'unavailable');
+  await limit(c.env.RL_AUTH, 'photo:' + user.id, 'Too many uploads. Wait a minute and try again.');
+  const type = c.request.headers.get('content-type') ?? '';
+  if (type !== 'image/webp' && type !== 'image/jpeg') throw new Fault(415, 'Upload a WebP or JPEG image.');
+  if (Number(c.request.headers.get('content-length') ?? 0) > PHOTO_MAX) throw new Fault(413, 'The photo is too large.');
+  const data = new Uint8Array(await c.request.arrayBuffer());
+  if (data.byteLength > PHOTO_MAX) throw new Fault(413, 'The photo is too large.');
+  // Trust the bytes, not the header: RIFF....WEBP or a JPEG start-of-image marker.
+  const ascii = (a: number, b: number) => String.fromCharCode(...data.subarray(a, b));
+  const isWebp = ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+  const isJpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  if (!(type === 'image/webp' ? isWebp : isJpeg)) throw new Fault(415, 'That file is not a valid image.');
+  const ext = isWebp ? 'webp' : 'jpg';
+  const key = `${c.params.rid}/${crypto.randomUUID()}.${ext}`;
+  await c.env.PHOTOS.put(key, data, { httpMetadata: { contentType: type, cacheControl: 'public, max-age=31536000, immutable' }, customMetadata: { by: user.id } });
+  return json({ url: '/photos/' + key }, 201);
 });
 
 route('POST', '/restaurants/:rid/pairing', async (c) => {
@@ -370,7 +395,8 @@ route('POST', '/sync/push', async (c) => {
   const rejected: Rejection[] = [];
   const accepted: z.infer<typeof opSchema>[] = [];
   for (const op of input.ops) {
-    const invalid = validateRow(op.entity, op.row);
+    const invalid = validateRow(op.entity, op.row)
+      ?? (op.entity === 'item' && typeof op.row.image === 'string' && !validPhoto(op.row.image, device.restaurant_id) ? 'image must be a library photo or one uploaded to this restaurant' : null);
     if (invalid) { rejected.push({ op_id: op.op_id, code: 'invalid', error: invalid, retry: false }); continue; }
     const denied = authorize(op.entity, op.row, actor, ctx.settings);
     if (denied) { rejected.push({ op_id: op.op_id, ...denied }); continue; }

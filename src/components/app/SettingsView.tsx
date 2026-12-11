@@ -9,7 +9,10 @@ import { settingsOf, useData } from '../../client/store';
 import { syncNow, useSync } from '../../client/sync';
 import { permissionLabels, roleLabels } from '../../lib/settings';
 import type { DeviceMode, Payment, RolePermissions, Settings, StaffRole } from '../../lib/types';
+import { sampleBill } from '../../lib/bill-templates';
+import { TemplateGallery } from './BillDesign';
 import { Btn, Confirm, cx, dateTimeOf, Empty, Field, Modal, Segmented, toast, Toggle, useAction } from './ui';
+import { ListSkeleton } from './Skeleton';
 
 type Tab = 'business' | 'billing' | 'roles' | 'features' | 'devices' | 'qr' | 'managers' | 'account';
 
@@ -104,25 +107,73 @@ const timezones = (current: string) => {
   return list.includes(current) ? list : [current, ...list];
 };
 
+type BillFlow = 'waiter' | 'waiter-bill' | 'cashier' | 'cashier-assist';
+const billFlows: [BillFlow, string, string, string][] = [
+  ['waiter', 'Waiters bill and collect', 'Waiter → prints bill → takes payment → closes table', 'Small teams where the waiter handles everything.'],
+  ['waiter-bill', 'Waiters bill, you collect', 'Waiter → prints bill · Owner/manager → takes payment', 'You or a manager keep the cash.'],
+  ['cashier', 'Separate cashier', 'Waiter → asks for bill · Cashier → prints, collects, closes', 'All money goes through one cashier desk.'],
+  ['cashier-assist', 'Waiters bill, cashier collects', 'Waiter → prints bill · Cashier → collects', 'Faster bills at the table, payment at the counter.'],
+];
+function flowOf(s: Settings): BillFlow | 'custom' {
+  const w = s.permissions.waiter, c = s.permissions.cashier, desk = s.features.cashierDesk;
+  if (!desk && w.generateBill && w.settleBill) return 'waiter';
+  if (!desk && w.generateBill && !w.settleBill) return 'waiter-bill';
+  if (desk && !w.generateBill && !w.settleBill && c.generateBill && c.settleBill) return 'cashier';
+  if (desk && w.generateBill && !w.settleBill && c.settleBill) return 'cashier-assist';
+  return 'custom';
+}
+function applyFlow(s: Settings, f: BillFlow): Settings {
+  const desk = f === 'cashier' || f === 'cashier-assist';
+  const waiter = { ...s.permissions.waiter, generateBill: f !== 'cashier', settleBill: f === 'waiter' };
+  const cashier = desk ? { ...s.permissions.cashier, generateBill: true, settleBill: true, reprintBill: true } : s.permissions.cashier;
+  return { ...s, features: { ...s.features, cashierDesk: desk }, permissions: { ...s.permissions, waiter, cashier } };
+}
+
 function BillingTab() {
   const { draft, setDraft, bar } = useDraft();
+  const restaurant = useData((st) => st.restaurant)!;
+  const hasCashier = useData((st) => [...st.staff.values()].some((x) => x.role === 'cashier' && x.active && !x.deleted));
   const tax = draft.tax;
   const setTax = (patch: Partial<Settings['tax']>) => setDraft({ ...draft, tax: { ...tax, ...patch } });
+  const setBill = (patch: Partial<Settings['bill']>) => setDraft({ ...draft, bill: { ...draft.bill, ...patch } });
   const methods: Payment['method'][] = ['cash', 'upi', 'card', 'other'];
+  const flow = flowOf(draft);
+  const sample = useMemo(() => sampleBill(draft), [draft]);
   return <>
     <h2>Billing & tax</h2>
     <fieldset className="box">
-      <legend>Tax</legend>
-      <div className="form-grid">
-        <Field label="Tax name"><input value={tax.label} maxLength={20} onChange={(e) => setTax({ label: e.target.value })} /></Field>
-        <Field label="Default rate %" hint="Each dish can have its own rate"><input inputMode="decimal" value={tax.defaultRate / 100} onChange={(e) => setTax({ defaultRate: Math.round((Number(e.target.value) || 0) * 100) })} /></Field>
+      <legend>Who handles the bill</legend>
+      <div className="flow-grid" role="radiogroup" aria-label="Billing flow">
+        {billFlows.map(([id, title, steps, hint]) => <button key={id} type="button" role="radio" aria-checked={flow === id} className={cx('flow-card', flow === id && 'on')} onClick={() => setDraft(applyFlow(draft, id))}>
+          <b>{title}</b><span className="flow-steps">{steps}</span><small>{hint}</small>
+        </button>)}
       </div>
-      <Segmented value={tax.mode} onChange={(mode) => setTax({ mode })} options={[['exclusive', 'Prices exclude tax'], ['inclusive', 'Prices include tax']]} />
-      <Toggle checked={tax.split} onChange={(split) => setTax({ split })} label={`Split into ${tax.splitNames.join(' + ')}`} hint="Shows two equal halves on the bill (Indian GST intra-state)." />
-      {tax.split && <div className="form-grid two">
-        <Field label="First half"><input value={tax.splitNames[0]} maxLength={12} onChange={(e) => setTax({ splitNames: [e.target.value, tax.splitNames[1]] })} /></Field>
-        <Field label="Second half"><input value={tax.splitNames[1]} maxLength={12} onChange={(e) => setTax({ splitNames: [tax.splitNames[0], e.target.value] })} /></Field>
-      </div>}
+      {flow === 'custom' && <p className="notice">You have a custom setup from Roles & permissions. Pick one above to reset it, or keep fine-tuning there.</p>}
+      {draft.features.cashierDesk && !hasCashier && <p className="notice">Add a staff member with the <b>Cashier</b> role in Staff so someone can sign in to the cashier desk. You and managers can always bill.</p>}
+    </fieldset>
+    <fieldset className="box">
+      <legend>Tax</legend>
+      <Toggle checked={tax.enabled !== false} onChange={(enabled) => setTax({ enabled })} label={`Charge ${tax.label || 'tax'}`} hint={tax.enabled !== false ? `Bills show ${tax.label} lines and your ${draft.taxIdLabel || 'tax ID'}.` : `Off: bills carry no ${tax.label || 'tax'} and menu prices are final. Use this if you are not registered.`} />
+      {tax.enabled !== false && <>
+        <div className="form-grid">
+          <Field label="Tax name"><input value={tax.label} maxLength={20} onChange={(e) => setTax({ label: e.target.value })} /></Field>
+          <Field label="Default rate %" hint="Each dish can have its own rate"><input inputMode="decimal" value={tax.defaultRate / 100} onChange={(e) => setTax({ defaultRate: Math.round((Number(e.target.value) || 0) * 100) })} /></Field>
+        </div>
+        <Segmented value={tax.mode} onChange={(mode) => setTax({ mode })} options={[['exclusive', 'Prices exclude tax'], ['inclusive', 'Prices include tax']]} />
+        <Toggle checked={tax.split} onChange={(split) => setTax({ split })} label={`Split into ${tax.splitNames.join(' + ')}`} hint="Shows two equal halves on the bill (Indian GST intra-state)." />
+        {tax.split && <div className="form-grid two">
+          <Field label="First half"><input value={tax.splitNames[0]} maxLength={12} onChange={(e) => setTax({ splitNames: [e.target.value, tax.splitNames[1]] })} /></Field>
+          <Field label="Second half"><input value={tax.splitNames[1]} maxLength={12} onChange={(e) => setTax({ splitNames: [tax.splitNames[0], e.target.value] })} /></Field>
+        </div>}
+      </>}
+    </fieldset>
+    <fieldset className="box">
+      <legend>Bill design</legend>
+      <p className="muted small">Every design prints the same amounts. Thermal designs fit 58 / 80 mm roll printers; full-page designs print on A4 or A5. The preview uses your own details and tax setup.</p>
+      <TemplateGallery value={draft.bill.template} onChange={(template) => setBill({ template })} bill={sample} settings={draft} name={restaurant.name} />
+      <Toggle checked={draft.bill.staffPick} onChange={(staffPick) => setBill({ staffPick })} label="Let billing staff pick another design per bill" hint="Off: everyone prints your chosen design. You and managers can always switch." />
+      <Toggle checked={draft.bill.autoPrint} onChange={(autoPrint) => setBill({ autoPrint })} label="Print automatically when a bill is generated" hint="Opens the print dialog right after Generate bill." />
+      <Toggle checked={draft.bill.showGuestCount} onChange={(showGuestCount) => setBill({ showGuestCount })} label="Show the number of guests on full-page bills" />
     </fieldset>
     <fieldset className="box">
       <legend>Bill</legend>
@@ -238,7 +289,7 @@ function DevicesTab() {
   const active = team?.devices.filter((d) => !d.revoked_at) ?? [];
   return <>
     <div className="row spread"><div><h2>Devices</h2><p className="muted">Tablets, phones and kitchen screens paired to this restaurant. Each works offline.</p></div><Btn variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> Add device</Btn></div>
-    {error ? <p className="notice">{error}</p> : !team ? <div className="loading-view">Loading…</div> : <ul className="device-list">
+    {error ? <p className="notice">{error}</p> : !team ? <ListSkeleton rows={3} /> : <ul className="device-list">
       {active.map((d) => <li key={d.id}>
         <span className="device-icon">{modeIcon[d.mode]}</span>
         <span className="grow"><strong>{d.name}{d.id === me.id && <span className="flag">This device</span>}</strong><small>{modeLabel[d.mode]} · series {d.series} · {d.last_seen_at ? `seen ${dateTimeOf(d.last_seen_at)}` : 'not used yet'}</small></span>
@@ -292,7 +343,7 @@ function ManagersTab() {
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (optional)" aria-label="Name" />
       <Btn type="submit" variant="primary" busy={busy}>Invite</Btn>
     </form>
-    {error ? <p className="notice">{error}</p> : !team ? <div className="loading-view">Loading…</div> : !team.members.length ? <Empty title="No managers yet" /> :
+    {error ? <p className="notice">{error}</p> : !team ? <ListSkeleton rows={3} /> : !team.members.length ? <Empty title="No managers yet" /> :
       <ul className="device-list">{team.members.map((m) => <li key={m.id}>
         <span className="device-icon"><UserCog size={18} /></span>
         <span className="grow"><strong>{m.name || m.email}</strong><small>{m.email} · {m.role === 'owner' ? 'Owner' : 'Manager'} · {m.clerk_user_id ? 'active' : 'invited'}</small></span>

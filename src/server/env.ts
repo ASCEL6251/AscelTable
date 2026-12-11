@@ -3,6 +3,8 @@ import type { RestaurantHub } from './hub';
 export interface AppEnv {
   ASSETS: Fetcher;
   CACHE: KVNamespace;
+  /** Dish photos uploaded by owners (R2). Optional so the app still runs where the bucket is not bound. */
+  PHOTOS?: R2Bucket;
   HUB: DurableObjectNamespace<RestaurantHub>;
   RL_API: RateLimit;
   RL_AUTH: RateLimit;

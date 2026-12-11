@@ -85,7 +85,7 @@
 .ticket-stage-track { height: 8px; border-radius: 4px; background: #edf1e9; }
 .ticket-stage-track span { display: block; height: 100%; border-radius: inherit; background: #72957a; }
 .ticket-stage-chart [data-stage="New"] .ticket-stage-track span { background: #ba805d; }
-.ticket-stage-chart [data-stage="Accepted"] .ticket-stage-track span { background: #748caa; }
+.ticket-stage-chart [data-stage="Accepted"] .ticket-stage-track span { background: #7ca28a; }
 .ticket-stage-chart [data-stage="Ready"] .ticket-stage-track span { background: #b29451; }
 
 .guest .guest-intro h1 { margin: 0; font-size: clamp(1.85rem,5vw,2.9rem); }

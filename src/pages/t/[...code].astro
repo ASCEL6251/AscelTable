@@ -2,6 +2,7 @@
 // Guest table page: one static shell serves every /t/<code> (the Worker maps them here).
 import GuestApp from '../../components/guest/GuestApp';
 import '../../styles/guest.css';
+import '../../styles/skeleton.css';
 export const prerender = true;
 export function getStaticPaths() {
   return [{ params: { code: undefined } }, { params: { code: 'demo' } }];
@@ -13,6 +14,10 @@ export function getStaticPaths() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefa" />
+  <script is:inline>
+    // Before first paint: the guest's own choice, else the phone's dark/light setting.
+    (function () { try { var t = localStorage.getItem('at-guest-theme'); var d = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; if (d) { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name=theme-color]').content = '#18201b'; } } catch (e) {} })();
+  </script>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/svg+xml" href="/mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,5 +25,5 @@ export function getStaticPaths() {
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" />
   <title>Menu · AscelTable</title>
 </head>
-<body><GuestApp client:only="react" /></body>
+<body><GuestApp client:only="react"><div slot="fallback" class="sk-guest" role="status" aria-label="Loading the menu"><div class="sk-row"><span class="sk" style="width:44px;height:44px;border-radius:12px"></span><div class="sk-grow sk-stack" style="gap:7px"><span class="sk sk-title" style="width:55%"></span><span class="sk sk-line" style="width:30%;height:10px"></span></div></div><div class="sk-chips"><span class="sk sk-pill" style="width:70px;height:34px;flex:none"></span><span class="sk sk-pill" style="width:90px;height:34px;flex:none"></span><span class="sk sk-pill" style="width:64px;height:34px;flex:none"></span><span class="sk sk-pill" style="width:82px;height:34px;flex:none"></span><span class="sk sk-pill" style="width:60px;height:34px;flex:none"></span></div><div class="sk-dish"><div class="sk-stack"><span class="sk sk-line" style="width:62%;height:14px"></span><span class="sk sk-line" style="width:90%;height:10px"></span><span class="sk sk-line" style="width:70%;height:10px"></span><span class="sk sk-line" style="width:56px;height:14px"></span></div><span class="sk" style="width:92px;height:92px;border-radius:12px"></span></div><div class="sk-dish"><div class="sk-stack"><span class="sk sk-line" style="width:62%;height:14px"></span><span class="sk sk-line" style="width:90%;height:10px"></span><span class="sk sk-line" style="width:70%;height:10px"></span><span class="sk sk-line" style="width:56px;height:14px"></span></div><span class="sk" style="width:92px;height:92px;border-radius:12px"></span></div><div class="sk-dish"><div class="sk-stack"><span class="sk sk-line" style="width:62%;height:14px"></span><span class="sk sk-line" style="width:90%;height:10px"></span><span class="sk sk-line" style="width:70%;height:10px"></span><span class="sk sk-line" style="width:56px;height:14px"></span></div><span class="sk" style="width:92px;height:92px;border-radius:12px"></span></div><div class="sk-dish"><div class="sk-stack"><span class="sk sk-line" style="width:62%;height:14px"></span><span class="sk sk-line" style="width:90%;height:10px"></span><span class="sk sk-line" style="width:70%;height:10px"></span><span class="sk sk-line" style="width:56px;height:14px"></span></div><span class="sk" style="width:92px;height:92px;border-radius:12px"></span></div><div class="sk-dish"><div class="sk-stack"><span class="sk sk-line" style="width:62%;height:14px"></span><span class="sk sk-line" style="width:90%;height:10px"></span><span class="sk sk-line" style="width:70%;height:10px"></span><span class="sk sk-line" style="width:56px;height:14px"></span></div><span class="sk" style="width:92px;height:92px;border-radius:12px"></span></div></div></GuestApp></body>
 </html>

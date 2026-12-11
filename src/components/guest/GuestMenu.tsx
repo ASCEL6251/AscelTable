@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BellRing, Check, ChefHat, Clock, Hand, Minus, Plus, ReceiptText, X } from 'lucide-react';
+import { BellRing, Check, ChefHat, Clock, Hand, Minus, Moon, Plus, ReceiptText, Sun, X } from 'lucide-react';
 import { money } from '../../lib/billing';
 import type { GuestRequestKind, ItemOption } from '../../lib/types';
+import { GuestMenuSkeleton } from '../app/Skeleton';
 
 // ---------------------------------------------------------------- data sources
 
@@ -115,7 +116,8 @@ export function GuestMenu({ source, storageKey }: { source: GuestSource; storage
     finally { setBusy(''); }
   };
 
-  if (!menu) return <div className="gm gm-center">{error ? <div className="gm-empty"><img src="/mark.svg" alt="" width={44} height={44} /><h1>{error}</h1><p>Please ask a member of staff for help.</p></div> : <div className="gm-loading" aria-label="Loading the menu" />}</div>;
+  if (!menu && !error) return <GuestMenuSkeleton />;
+  if (!menu) return <div className="gm gm-center"><div className="gm-empty"><img src="/mark.svg" alt="" width={44} height={44} /><h1>{error}</h1><p>Please ask a member of staff for help.</p></div></div>;
 
   const cats = menu.categories.filter((c) => menu.items.some((i) => i.category_id === c.id));
   const shown = cats.filter((c) => !category || c.id === category);
@@ -129,8 +131,9 @@ export function GuestMenu({ source, storageKey }: { source: GuestSource; storage
     <header className="gm-head">
       <div className="gm-head-id"><b>{menu.restaurant}</b><span>Table {tableName} · Dine-in</span></div>
       <div className="gm-head-acts">
+        <ThemeToggle />
         <button className={'gm-pill' + (billOpen ? ' on' : '')} disabled={!!busy || billOpen} onClick={() => void send('bill')} data-gm="bill" aria-label={billOpen ? 'Bill requested' : 'Ask for the bill'}><ReceiptText size={16} /><span>{billOpen ? 'Bill asked' : 'Bill'}</span></button>
-        <button className={'gm-pill' + (callOpen ? ' on' : '')} disabled={!!busy || callOpen} onClick={() => void send('call')} data-gm="call"><BellRing size={16} /><span>{callOpen ? 'Waiter called' : 'Request waiter'}</span></button>
+        <button className={'gm-pill' + (callOpen ? ' on' : '')} disabled={!!busy || callOpen} onClick={() => void send('call')} data-gm="call"><BellRing size={16} /><span>{callOpen ? 'Called' : <>Call<span className="gm-wide"> waiter</span></>}</span></button>
       </div>
     </header>
     <nav className="gm-cats" aria-label="Menu sections">
@@ -199,7 +202,7 @@ export function GuestMenu({ source, storageKey }: { source: GuestSource; storage
       <label className="gm-note">Cooking instructions (optional)<textarea value={note} maxLength={300} rows={2} placeholder="Less spicy, no onion…" onChange={(e) => setNote(e.target.value)} /></label>
       <div className="gm-sum">
         <div><span>Subtotal</span><span>{fmt(total)}</span></div>
-        <div><span>Taxes</span><span>Added on the bill</span></div>
+        <div><span>Taxes & charges</span><span>As per the bill</span></div>
         <div className="gm-sum-total"><span>Total</span><b>{fmt(total)}</b></div>
       </div>
       {problem && <p className="gm-alert err" role="alert"><X size={16} /> {problem}</p>}
@@ -260,4 +263,25 @@ function Sheet({ title, subtitle, onClose, children, hero }: { title: string; su
     <div className="gm-sheet-head"><div><h2>{title}</h2>{subtitle && <small>{subtitle}</small>}</div><button aria-label="Close" onClick={onClose}><X size={18} /></button></div>
     {children}
   </div></div>;
+}
+
+/** Light/dark switch for the guest's phone. Starts from the phone's setting; a tap remembers the choice. */
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  useEffect(() => {
+    // Follow the phone's setting live until the guest picks one.
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => { try { if (!localStorage.getItem('at-guest-theme')) apply(mq.matches); } catch { apply(mq.matches); } };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const apply = (d: boolean) => {
+    const root = document.documentElement;
+    if (d) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#18201b' : '#fffefa');
+    setDark(d);
+  };
+  return <button className="gm-pill gm-icon" onClick={() => { const d = !dark; apply(d); try { localStorage.setItem('at-guest-theme', d ? 'dark' : 'light'); } catch { /* private mode */ } }} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>
+    {dark ? <Sun size={16} /> : <Moon size={16} />}
+  </button>;
 }

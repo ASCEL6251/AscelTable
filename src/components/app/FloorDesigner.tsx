@@ -6,6 +6,7 @@ import { isTableKind, type Area, type Fixture, type FixtureKind } from '../../li
 import { FloorPalette } from '../FloorPalette';
 import { toPlan } from './plan';
 import { Btn, Confirm, cx, Empty, Field, Modal, useAction } from './ui';
+import { RoomSkeleton } from './Skeleton';
 
 const Plan2D = lazy(() => import('../Plan2D'));
 const Restaurant3D = lazy(() => import('../Restaurant3D'));
@@ -72,10 +73,10 @@ export default function FloorDesigner() {
           <button className="icon-btn" onClick={() => setZoom((z) => Math.max(0.5, z - 0.2))} aria-label="Zoom out"><Minus size={17} /></button>
           <button className="icon-btn" onClick={() => setZoom((z) => Math.min(3, z + 0.2))} aria-label="Zoom in"><Plus size={17} /></button>
         </div>}
-        {plan && three && <Suspense fallback={<div className="loading-view">Building the 3D room…</div>}>
+        {plan && three && <Suspense fallback={<RoomSkeleton text="Building the 3D room…" />}>
           <Restaurant3D layout={plan.layout} tables={plan.tables} selected={selected} select={setSelected} perspective focus={selected || undefined} focusKey={focusKey} />
         </Suspense>}
-        {plan && !three && <Suspense fallback={<div className="loading-view">Loading…</div>}>
+        {plan && !three && <Suspense fallback={<RoomSkeleton text="Loading plan…" />}>
           <Plan2D layout={plan.layout} tables={plan.tables} selected={selected} select={setSelected} update={(id, p) => update(id, { x: p.x, y: p.y, w: p.w, h: p.h, angle: p.angle } as Partial<Fixture>)} zoom={zoom} pan={pan} snap readonly={false} fitVersion={0} add={(kind, pos) => add(kind as FixtureKind, pos)} />
         </Suspense>}
         {!three && <FloorPalette add={(k) => add(k as FixtureKind)} disabled={here.length >= 300} />}

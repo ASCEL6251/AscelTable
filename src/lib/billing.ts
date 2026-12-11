@@ -50,7 +50,7 @@ export function computeBill(items: OrderItem[], settings: Settings, input: BillI
   const ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 0;
   const scRate = input.serviceCharge ?? settings.serviceCharge;
   const afterDiscount = subtotal - discount;
-  const inclusive = settings.tax.mode === 'inclusive';
+  const inclusive = settings.tax.enabled !== false && settings.tax.mode === 'inclusive';
   const service_charge = Math.round(afterDiscount * scRate / 10000);
 
   const byRate = new Map<number, number>();
@@ -60,7 +60,7 @@ export function computeBill(items: OrderItem[], settings: Settings, input: BillI
   const taxes: TaxLine[] = [];
   let tax = 0;
   for (const [rate, base] of [...byRate.entries()].sort((a, b) => a[0] - b[0])) {
-    if (rate <= 0 || base <= 0) continue;
+    if (rate <= 0 || base <= 0 || settings.tax.enabled === false) continue;
     const amount = inclusive ? Math.round(base - base / (1 + rate / 10000)) : Math.round(base * rate / 10000);
     tax += amount;
     if (settings.tax.split) {

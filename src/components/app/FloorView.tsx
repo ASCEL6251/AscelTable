@@ -9,6 +9,7 @@ import { openOrder } from './Workspace';
 import { Btn, cx, Elapsed, Empty, Field, Modal, Segmented, useAction, useMoney } from './ui';
 import { toPlan } from './plan';
 import { GuestInbox, guestFlags } from './GuestInbox';
+import { RoomSkeleton } from './Skeleton';
 
 const Plan2D = lazy(() => import('../Plan2D'));
 const Restaurant3D = lazy(() => import('../Restaurant3D'));
@@ -79,7 +80,7 @@ export function FloorView() {
     <GuestInbox />
     {!statuses.length ? <Empty icon={<LayoutGrid size={30} />} title="No tables yet">{session.actor?.kind === 'owner' ? <p>Add tables in <a className="link" href="/app/layout">Floor plan</a>.</p> : <p>The owner hasn’t set up tables yet.</p>}</Empty>
       : mode === '3d' && plan && area ? <Stage3D key={area.id} plan={plan} shown={shown} focus={focus} setFocus={setFocus} onOpen={tap} canTake={canTake} />
-      : mode === 'plan' && plan && area ? <div className="plan-wrap"><Suspense fallback={<div className="loading-view">Loading plan…</div>}>
+      : mode === 'plan' && plan && area ? <div className="plan-wrap"><Suspense fallback={<RoomSkeleton text="Loading plan…" />}>
         <Plan2D layout={plan.layout} tables={plan.tables} selected="" readonly zoom={1} pan={false} snap fitVersion={0} update={() => undefined} add={() => undefined}
           select={(id) => { const t = shown.find((x) => x.table.id === id); if (t) tap(t); }} />
       </Suspense><Legend /></div>
@@ -155,7 +156,7 @@ function Stage3D({ plan, shown, focus, setFocus, onOpen, canTake }: { plan: Plan
   const go = (id?: string) => setFocus((f) => ({ id, key: f.key + 1 }));
   const full = () => { const el = box.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.().catch(() => undefined); };
   return <div className="stage3d" ref={box}>
-    <Suspense fallback={<div className="loading-view">Building the 3D room…</div>}>
+    <Suspense fallback={<RoomSkeleton text="Building the 3D room…" />}>
       <Restaurant3D layout={plan.layout} tables={plan.tables} selected={focus.id ?? ''} perspective={persp} focus={focus.id} focusKey={focus.key} dark={dark} select={(id) => go(id)} />
     </Suspense>
     <div className="stage-tools">

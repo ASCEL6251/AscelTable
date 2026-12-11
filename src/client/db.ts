@@ -20,14 +20,19 @@ export function useDatabase(restaurantId: string) {
 }
 
 export function db() {
-  dbPromise ??= openDB(dbName, 2, {
+  if (dbPromise) return dbPromise;
+  const opening: Promise<IDBPDatabase> = openDB(dbName, 2, {
     upgrade(database) {
       // v2 adds guest_request; creating only what is missing upgrades v1 in place.
       for (const s of stores) if (!database.objectStoreNames.contains(s)) database.createObjectStore(s, { keyPath: 'id' });
       if (!database.objectStoreNames.contains('outbox')) database.createObjectStore('outbox', { keyPath: 'seq', autoIncrement: true });
       if (!database.objectStoreNames.contains('meta')) database.createObjectStore('meta');
     },
+    // Another tab wants to delete or upgrade this database (e.g. the demo restarting): let go so it is not
+    // stuck waiting forever. The next db() call here reopens the new copy.
+    blocking() { void opening.then((d) => d.close()); if (dbPromise === opening) dbPromise = null; },
   });
+  dbPromise = opening;
   return dbPromise;
 }
 

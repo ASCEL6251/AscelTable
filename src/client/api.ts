@@ -49,3 +49,34 @@ export async function api<T>(path: string, { method = 'GET', body, auth = 'devic
   if (!response.ok) throw new ApiError(data.error || 'The request failed.', response.status, data.code || 'error');
   return data as T;
 }
+
+/**
+ * Shrinks a photo in the browser (longest side 960px, WebP) so uploads stay small and EXIF/GPS data is
+ * dropped, then stores it in the restaurant's R2 folder. In the demo nothing leaves the browser: the
+ * photo is kept as a data URL in the demo's local database instead.
+ */
+export async function uploadDishPhoto(file: File, restaurantId: string): Promise<string> {
+  if (!/^image\//.test(file.type)) throw new ApiError('Choose an image file.', 0, 'invalid');
+  if (file.size > 25_000_000) throw new ApiError('That photo is too large. Pick one under 25 MB.', 0, 'invalid');
+  let bitmap: ImageBitmap;
+  try { bitmap = await createImageBitmap(file); } catch { throw new ApiError('This photo could not be read. Try a JPEG or PNG.', 0, 'invalid'); }
+  const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const encode = (type: string, q: number) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, q));
+  let blob = await encode('image/webp', 0.8);
+  if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg', 0.82); // Safari < 17 cannot encode WebP
+  if (!blob) throw new ApiError('This photo could not be prepared.', 0, 'invalid');
+  if (demo) return await new Promise<string>((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.readAsDataURL(blob); });
+  const token = await clerkToken();
+  if (!token) throw new ApiError('Sign in as the owner to upload photos.', 401, 'auth_required');
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/restaurants/${restaurantId}/photos`, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': blob.type }, body: blob, signal: AbortSignal.timeout(60_000) });
+  } catch { throw new ApiError('You are offline. Connect to upload a photo.', 0, 'offline'); }
+  const data = await response.json().catch(() => ({ error: 'The server is unavailable. Try again.' }));
+  if (!response.ok) throw new ApiError(data.error || 'The upload failed.', response.status, data.code || 'error');
+  return data.url as string;
+}

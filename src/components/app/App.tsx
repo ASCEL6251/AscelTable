@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, isDemo, saveDevice, savedDevice } from '../../client/api';
 import { demoRole, enterDemo, joinDemo, wantsDemo } from '../../client/demo';
 import { loadClerk, type ClerkLike } from '../../client/clerk';
@@ -16,6 +16,7 @@ import '../../styles/app.css';
 const Onboarding = lazy(() => import('./Onboarding'));
 const PlanPicker = lazy(() => import('./PlanPicker'));
 import type { Subscription } from './PlanPicker';
+import { AppSkeleton } from './Skeleton';
 
 type Boot = { phase: 'loading' } | { phase: 'welcome' } | { phase: 'ready' };
 
@@ -119,7 +120,7 @@ export default function App() {
     await enterDevice(d);
   }, [enterDevice]);
 
-  if (boot.phase === 'loading') return <Splash />;
+  if (boot.phase === 'loading') return <AppSkeleton />;
   if (staffSwitch && session.device && !isDemo()) return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={switchDevice}
     notice="This device is already set up for a restaurant. Signing in here switches it to the restaurant you sign in to."
     onCancel={() => { history.replaceState(null, '', '/app'); setStaffSwitch(false); }} /><Toasts /></>;
@@ -127,27 +128,53 @@ export default function App() {
 
   if (sync.fatal === 'unpaired') return <><Welcome clerk={clerk} me={me} refreshMe={refreshMe} onDevice={async (d) => { await unpair(); await enterDevice(d); }} notice={sync.problem ?? 'This device needs to be paired again.'} onReset={unpair} /><Toasts /></>;
 
-  if (!restaurant) return <><Splash text={sync.network === 'offline' ? 'Waiting for a connection to download your restaurant…' : 'Downloading your restaurant…'} action={sync.problem ? { label: 'Retry', run: () => void syncNow() } : undefined} /><Toasts /></>;
+  if (!restaurant) return <><AppSkeleton caption={<><p>{sync.network === 'offline' ? 'Waiting for a connection to download your restaurant…' : 'Downloading your restaurant…'}</p>{sync.problem && <button className="btn btn-soft" onClick={() => void syncNow()}>Retry</button>}</>} /><Toasts /></>;
 
   const isOwnerHere = session.owner?.role === 'owner';
   if (isOwnerHere && sub && !sub.active && session.device) {
-    return <><Suspense fallback={<Splash />}><PlanPicker rid={session.device.restaurant_id} restaurantName={restaurant.name} renewal={sub.status !== 'none' && sub.plan === 'pro'} onDone={setSub} /></Suspense><Toasts /></>;
+    return <><Suspense fallback={<AppSkeleton />}><PlanPicker rid={session.device.restaurant_id} restaurantName={restaurant.name} renewal={sub.status !== 'none' && sub.plan === 'pro'} onDone={setSub} /></Suspense><Toasts /></>;
   }
   if (!restaurant.onboarded && isOwnerHere) {
-    return <><Suspense fallback={<Splash />}><Onboarding /></Suspense><Toasts /></>;
+    return <><Suspense fallback={<AppSkeleton />}><Onboarding /></Suspense><Toasts /></>;
   }
   if (!session.actor) return <><LockScreen owner={{ clerk, me, refreshMe }} onReset={unpair} /><Toasts /></>;
   return <>{isDemo() && <DemoBar />}<Workspace owner={{ clerk, me, refreshMe }} onUnpair={unpair} /><Toasts /></>;
 }
 
-export function Splash({ text = 'Opening AscelTable…', action }: { text?: string; action?: { label: string; run: () => void } }) {
-  return <div className="splash"><img src="/mark.svg" width="56" height="56" alt="" /><p>{text}</p>{action && <button className="btn btn-soft" onClick={action.run}>{action.label}</button>}</div>;
-}
-
+/** Demo controls: a small floating button the visitor can drag anywhere; tapping it opens Start / Exit. */
 function DemoBar() {
-  return <div className="demo-bar" role="note">
-    <span><b>Demo restaurant.</b> Try anything: seat tables, send orders, bill. Nothing leaves this browser.</span>
-    <a className="btn btn-primary btn-sm" href="/sign-up">Start your restaurant</a>
-    <a className="demo-exit" href="/">Exit demo</a>
-  </div>;
+  const size = 52, margin = 12;
+  const clampPos = (x: number, y: number) => ({ x: Math.min(Math.max(margin, x), innerWidth - size - margin), y: Math.min(Math.max(margin, y), innerHeight - size - margin) });
+  const [pos, setPos] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem('asceltable.demo.fab') ?? ''); if (typeof saved?.x === 'number') return clampPos(saved.x, saved.y); } catch { /* first visit */ }
+    return clampPos(innerWidth - size - 16, innerHeight - size - (innerWidth < 900 ? 96 : 24));
+  });
+  const [open, setOpen] = useState(false);
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
+  useEffect(() => { const on = () => setPos((p) => clampPos(p.x, p.y)); addEventListener('resize', on); return () => removeEventListener('resize', on); }, []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    addEventListener('keydown', close); return () => removeEventListener('keydown', close);
+  }, [open]);
+  const right = pos.x > innerWidth / 2, below = pos.y < innerHeight / 2;
+  return <>
+    {open && <div className="demo-scrim" onClick={() => setOpen(false)} />}
+    <button type="button" className={'demo-fab' + (open ? ' on' : '')} style={{ left: pos.x, top: pos.y }} aria-expanded={open} aria-label="Demo restaurant: options"
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, sx: e.clientX, sy: e.clientY, moved: false }; }}
+      onPointerMove={(e) => { const d = drag.current; if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return; d.moved = true; setOpen(false); setPos(clampPos(e.clientX - d.dx, e.clientY - d.dy)); }}
+      onPointerUp={() => { const d = drag.current; drag.current = null; if (!d) return; if (d.moved) { try { localStorage.setItem('asceltable.demo.fab', JSON.stringify(pos)); } catch { /* private mode */ } } else setOpen((o) => !o); }}
+      onPointerCancel={() => { drag.current = null; }}>
+      <img src="/mark.svg" alt="" width={26} height={26} draggable={false} /><span className="demo-fab-tag">Demo</span>
+    </button>
+    {open && <div className="demo-pop" role="dialog" aria-label="Demo restaurant" style={{
+      [right ? 'right' : 'left']: right ? innerWidth - pos.x - size : pos.x,
+      [below ? 'top' : 'bottom']: below ? pos.y + size + 10 : innerHeight - pos.y + 10,
+    }}>
+      <strong>You are in the demo</strong>
+      <p>Seat tables, send orders and bill. Everything stays in this browser.</p>
+      <a className="btn btn-primary" href="/sign-up">Start your restaurant</a>
+      <a className="btn btn-ghost" href="/">Exit demo</a>
+    </div>}
+  </>;
 }

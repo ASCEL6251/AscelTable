@@ -1,13 +1,14 @@
 ---
 import AppShell from '../layouts/AppShell.astro';
 import '../styles/app.css';
+import '../styles/skeleton.css';
 interface Props { mode: 'in' | 'up' }
 const { mode } = Astro.props;
 ---
 <AppShell title={`Sign ${mode} · AscelTable`}>
   <main class="auth-page">
     <aside class="auth-art" aria-hidden="true">
-      <img class="auth-art-img" src="/dining.webp" alt="" />
+      <img class="brand-watermark" src="/brand/ascelstack-light.svg" alt="" />
       <a href="/" class="brand-row brand-light" tabindex="-1"><img src="/mark.svg" width="34" height="34" alt="" /><span>Ascel<b>Table</b></span></a>
       <div class="auth-art-copy">
         <p class="auth-kicker"><i></i>Restaurant operations, in sync</p>
@@ -27,7 +28,7 @@ const { mode } = Astro.props;
         <a class="on" aria-current="page" href="/sign-in?redirect_url=/app">Account</a>
         <a href="/app?staff">Restaurant &amp; staff</a>
       </nav>}
-      <div id="clerk-mount" data-mode={mode}><p class="auth-fallback">Loading…</p></div>
+      <div id="clerk-mount" data-mode={mode}><div class="sk-auth" role="status" aria-label="Loading sign-in"><span class="sk sk-title" style="width:60%;margin:0 auto 6px"></span><span class="sk sk-field"></span><span class="sk sk-line" style="width:28%;margin-top:4px"></span><span class="sk sk-field"></span><span class="sk sk-line" style="width:28%;margin-top:4px"></span><span class="sk sk-field"></span><span class="sk sk-field" style="margin-top:6px;opacity:.8"></span></div></div>
       <p class="auth-legal">{mode === 'in' ? <>By signing in you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</> : <>Your data is handled under India's DPDP Act, 2023. Questions: <a href="mailto:privacy@ascelstack.com">privacy@ascelstack.com</a></>}<br/><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/cookies">Cookies</a> · <a href="/contact">Help</a></p>
     </section>
   </main>

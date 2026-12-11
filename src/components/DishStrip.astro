@@ -40,7 +40,7 @@ const strip = [...dishes, ...dishes];
           const clone = i >= dishes.length;
           return (
             <a class="ds-thumb" href="/app/?demo" aria-label={clone ? undefined : `${name}, ₹${price}. Open the live demo`} aria-hidden={clone ? 'true' : undefined} tabindex={clone ? -1 : undefined} draggable="false">
-              <img src={`/menu/${slug}.webp`} alt="" width="480" height="480" loading="lazy" decoding="async" draggable="false"/>
+              <img data-sk src={`/menu/${slug}.webp`} alt="" width="480" height="480" loading="lazy" decoding="async" draggable="false"/>
               <span class={`ds-diet d-${diet}`} aria-hidden="true"></span>
               <span class="ds-tag"><small>{tag}</small><b>{name}</b><em>₹{price} <ArrowUpRight size={13}/></em></span>
             </a>

@@ -53,8 +53,11 @@ export interface Settings {
   currency: string; locale: string; timezone: string;
   legalName: string; address: string; phone: string; email: string; taxId: string; taxIdLabel: string;
   businessType: 'restaurant' | 'cafe' | 'bar' | 'qsr' | 'cloud_kitchen' | 'bakery';
-  tax: { mode: 'exclusive' | 'inclusive'; defaultRate: number; split: boolean; splitNames: [string, string]; label: string };
+  /** enabled=false: the business does not charge GST/VAT; bills carry no tax lines and prices are final. */
+  tax: { enabled: boolean; mode: 'exclusive' | 'inclusive'; defaultRate: number; split: boolean; splitNames: [string, string]; label: string };
   serviceCharge: number; roundOff: boolean; billFooter: string; billHeader: string;
+  /** Bill design (see lib/bill-templates). staffPick lets anyone who prints bills choose another design per bill. */
+  bill: { template: string; staffPick: boolean; autoPrint: boolean; showGuestCount: boolean };
   paymentMethods: Payment['method'][];
   features: { guestOrders: boolean; kitchenDisplay: boolean; cashierDesk: boolean; takeaway: boolean; delivery: boolean; askGuests: boolean; autoSendKot: boolean; pinEveryAction: boolean };
   permissions: Record<StaffRole, RolePermissions>;

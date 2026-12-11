@@ -1,0 +1,53 @@
+/* Skeleton placeholders shared by the marketing site, the app and the guest menu.
+   Each surface sets --sk-base / --sk-shine to match its own background. */
+:root{--sk-base:#e8eae6;--sk-shine:#f6f7f4}
+:root[data-theme=dark]{--sk-base:#24262b;--sk-shine:#2f3238}
+.sk{display:block;border-radius:8px;background:var(--sk-base);background-image:linear-gradient(100deg,transparent 20%,var(--sk-shine) 50%,transparent 80%);background-size:220% 100%;background-repeat:no-repeat;animation:sk-shine 1.35s ease-in-out infinite}
+.sk-line{height:12px;border-radius:6px}
+.sk-title{height:22px;width:45%;border-radius:7px}
+.sk-circle{border-radius:50%}
+.sk-pill{border-radius:999px}
+@keyframes sk-shine{from{background-position:120% 0}to{background-position:-120% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.sk-stack{display:grid;gap:10px}
+.sk-row{display:flex;align-items:center;gap:12px}
+.sk-grow{flex:1;min-width:0}
+
+/* ---- App workspace (sidebar + header + content) ---- */
+.sk-app{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:232px 1fr;background:var(--bg,#fff)}
+.sk-side{border-right:1px solid var(--line,#e4e5e8);background:var(--sidebar,#f7f7f8);padding:18px 14px;display:grid;align-content:start;gap:12px}
+.sk-side .sk-brand{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sk-side .sk-brand img{width:30px;height:30px;animation:sk-pulse 1.6s ease-in-out infinite}
+.sk-main{padding:22px clamp(14px,3vw,32px);display:grid;align-content:start;gap:18px;min-width:0}
+.sk-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.sk-card{border:1px solid var(--line,#e4e5e8);border-radius:12px;padding:14px;display:grid;gap:10px;background:var(--surface,#fff)}
+.sk-list{display:grid;border:1px solid var(--line,#e4e5e8);border-radius:12px;overflow:hidden;background:var(--surface,#fff)}
+.sk-list>.sk-row{padding:13px 14px}.sk-list>.sk-row+.sk-row{border-top:1px solid var(--line,#e4e5e8)}
+.sk-caption{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted,#5b616d);text-align:center;font-size:.9rem;padding:6px 0 0}
+.sk-view{padding:6px 0;display:grid;gap:16px}
+.sk-room{position:relative;min-height:320px;height:100%;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+.sk-room>.sk{position:absolute;inset:0;border-radius:inherit}
+.sk-room span{position:relative;color:var(--muted,#5b616d);font-size:.88rem;font-weight:600}
+@keyframes sk-pulse{50%{opacity:.55;transform:scale(.94)}}
+@media(max-width:900px){
+  .sk-app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .sk-side{grid-auto-flow:column;grid-auto-columns:max-content;align-items:center;border-right:0;border-bottom:1px solid var(--line,#e4e5e8);padding:10px 14px;overflow:hidden}
+  .sk-side .sk-brand{margin:0}
+  .sk-side>.sk:nth-child(n+5){display:none}
+}
+
+/* ---- Guest menu ---- */
+.sk-guest{--sk-base:#e6e9e1;--sk-shine:#f5f6f1;min-height:100vh;min-height:100dvh;max-width:640px;margin:0 auto;padding:16px;display:grid;align-content:start;gap:16px;background:var(--g-bg,#f4f5ef)}
+.sk-guest .sk-chips{display:flex;gap:8px;overflow:hidden}
+.sk-dish{display:grid;grid-template-columns:1fr 92px;gap:14px;padding:14px;border-radius:14px;background:var(--g-surface,#fffefa);border:1px solid var(--g-line-2,#e4e9e1)}
+
+/* ---- Sign-in form ---- */
+.sk-auth{width:min(380px,100%);display:grid;gap:12px;padding:8px 0}
+.sk-auth .sk-field{height:44px;border-radius:10px}
+
+/* ---- Media placeholders on the marketing site ---- */
+.sk-wait{--sk-base:#1d3328;--sk-shine:#2a4738;background-color:var(--sk-base)!important;background-image:linear-gradient(100deg,transparent 20%,var(--sk-shine) 50%,transparent 80%)!important;background-size:220% 100%!important;background-repeat:no-repeat!important;animation:sk-shine 1.35s ease-in-out infinite}
+.sk-wait>img[data-sk],.sk-wait>video[data-sk]{opacity:0}
+img[data-sk],video[data-sk]{transition:opacity .4s ease}
+@media(prefers-reduced-motion:reduce){.sk-wait{animation:none}}

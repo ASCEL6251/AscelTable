@@ -74,7 +74,7 @@ html.nav-locked{overflow:hidden}
 .story-watermark{position:absolute;z-index:-1;left:-4%;bottom:-12%;width:min(46vw,620px);opacity:.035;pointer-events:none}
 
 /* Hero spacing for the floating header */
-.marketing .story-pin{height:clamp(620px,100svh,900px)}
+.marketing .story-pin{height:clamp(620px,100vh,900px);height:clamp(620px,100svh,900px)}
 .marketing .story-container{padding-top:84px}
 .marketing .story-copy h1{letter-spacing:-.074em}
 .marketing .story-copy{width:min(560px,54%)}
@@ -90,7 +90,7 @@ html.nav-locked{overflow:hidden}
 
 /* Footer */
 .grand-footer{position:relative;isolation:isolate;overflow:hidden;color:#edf4e8;background:#0d1c14;padding:0}
-.grand-footer .footer-image{position:absolute;inset:0 0 auto;height:520px;z-index:-2;width:100%;object-fit:cover;object-position:72% 55%;opacity:.5;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+.grand-footer .footer-watermark{position:absolute;z-index:-2;right:-8%;top:-18%;width:min(60vw,620px);height:auto;opacity:.045;pointer-events:none}
 .grand-footer:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0d1c14f2,#0d1c1466 70%),radial-gradient(60% 40% at 50% 100%,#2c573f55,transparent)}
 .footer-invitation{display:grid;justify-items:start;gap:16px;padding:110px 0 70px}
 .footer-kicker{color:var(--mint)}
@@ -144,13 +144,13 @@ html.nav-locked{overflow:hidden}
   .footer-about{grid-column:1/-1;max-width:none;grid-template-columns:auto 1fr;align-items:center}
 }
 @media(max-width:650px){
-  .marketing .story-pin{height:max(600px,100svh);min-height:600px}
+  .marketing .story-pin{height:max(600px,100vh);height:max(600px,100svh);min-height:600px}
   .marketing .story-container{padding-top:70px}
   .marketing .story-copy{width:100%}
   .story-powered{margin-bottom:12px;font-size:.74rem}
   .story-watermark{width:80vw;bottom:auto;top:12%;left:-20%}
   .story-readout{left:0;right:0;max-width:none;bottom:12px}
-  .story-ticket{grid-template-columns:34px 1fr;align-items:center;padding:9px 12px;border-radius:14px;background:#13261ee6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .story-ticket{grid-template-columns:34px 1fr;align-items:center;padding:9px 12px;border-radius:14px;background:#13261ef2;box-shadow:0 10px 24px #0813106b}
   .story-ticket-icon{width:34px;height:34px;border-radius:10px}
   .story-ticket>div{grid-template-columns:auto 1fr;column-gap:8px;row-gap:1px;align-items:baseline}
   .story-ticket p{order:0;white-space:nowrap}.story-ticket p::after{content:" ·";color:#7f9c86}
@@ -170,6 +170,13 @@ html.nav-locked{overflow:hidden}
   .footer-about{grid-template-columns:1fr}
   .footer-seal{width:92px;height:92px}
   .footer-base{flex-direction:column;align-items:flex-start;gap:12px}
+}
+/* Touch devices: a backdrop blur over the live WebGL canvas is re-computed
+   every frame and is the main cause of scroll jank on Android. Use solid fills. */
+@media(pointer:coarse),(max-width:650px){
+  .nav-shell.is-scrolled .nav-bar{background:#0f1f17f0;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .story-powered{-webkit-backdrop-filter:none;backdrop-filter:none;background:#13261ecc}
+  .story-ticket{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media(prefers-reduced-motion:reduce){
   .nav-sheet{transition:none}

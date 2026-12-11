@@ -15,7 +15,7 @@
   font-variant-numeric: tabular-nums;
 }
 .kds [data-stage="New"] { --kds-stage: #a45e40; }
-.kds [data-stage="Accepted"] { --kds-stage: #56738f; }
+.kds [data-stage="Accepted"] { --kds-stage: #5e876d; }
 .kds [data-stage="Preparing"] { --kds-stage: #537d61; }
 .kds [data-stage="Ready"] { --kds-stage: #a27b38; }
 

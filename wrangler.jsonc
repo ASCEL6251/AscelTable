@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
   // App and sign-in shells go through the Worker so they get the CSP and security headers.
-  "assets": { "binding": "ASSETS", "directory": "./dist", "run_worker_first": ["/media/*", "/app", "/app/*", "/sign-in", "/sign-in/*", "/sign-up", "/sign-up/*"] },
+  "assets": { "binding": "ASSETS", "directory": "./dist", "run_worker_first": ["/media/*", "/photos/*", "/app", "/app/*", "/sign-in", "/sign-in/*", "/sign-up", "/sign-up/*"] },
   "routes": [
     { "pattern": "asceltable.com", "custom_domain": true },
     { "pattern": "www.asceltable.com", "custom_domain": true }
@@ -15,6 +15,8 @@
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // Housekeeping: prune idempotency keys, expired pairing codes and old info events.
   "triggers": { "crons": ["23 3 * * *"] },
+  // Dish photos owners upload from the menu editor; served from /photos/* by the Worker.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "asceltable-photos" }],
   "kv_namespaces": [{ "binding": "CACHE", "id": "40b6296aeb9c4ecf8c94c54a8a648eff" }],
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "RestaurantHub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RestaurantHub"] }],

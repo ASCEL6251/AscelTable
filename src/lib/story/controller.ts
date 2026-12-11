@@ -29,7 +29,7 @@ export function initializeStory(story:HTMLElement){
   let soundOn=false,lastHandoff=-1,lastOrderStep=-1;
   let audio:AudioContext|undefined;
   let frame=0,visible=true,lastMoment=-1,clock=0,previousTime=0,disposed=false;
-  let geometryDirty=true,scrollDirty=true,storyTop=0,range=0,progress=0,shownProgress=-1;
+  let geometryDirty=true,scrollDirty=true,storyTop=0,range=0,progress=0,shownProgress=-1,renderedProgress=-1,idleFrame=0;
   let observer:IntersectionObserver|undefined;
   let resize:ResizeObserver|undefined;
   let introTimer:ReturnType<typeof setTimeout>|undefined;
@@ -106,6 +106,7 @@ export function initializeStory(story:HTMLElement){
     }
     if((moment===2||moment===4)&&lastMoment>=0&&moment>lastMoment)chime(moment);
     lastMoment=moment;
+    story.dataset.moment=String(moment);
   }
   function tick(ms:number){
     frame=0;
@@ -153,7 +154,12 @@ export function initializeStory(story:HTMLElement){
       bar?.style.setProperty('--story-progress',String(progress));
       shownProgress=progress;
     }
-    if(scene){
+    // While the page is still, phones draw the idle animation at half rate;
+    // any scroll movement renders every frame so the scene tracks the finger.
+    const still=progress===renderedProgress&&!resized;
+    const skip=scene?.lowPower&&still&&!reduced.matches&&(++idleFrame&1)===1;
+    if(scene&&!skip){
+      renderedProgress=progress;
       try{
         if(scene.render(reduced.matches?poses[moment]:progress,reduced.matches?0:clock,moment,resized)&&!story.hasAttribute('data-webgl')){
           story.dataset.webgl='';
@@ -162,6 +168,7 @@ export function initializeStory(story:HTMLElement){
       catch{
         scene?.dispose();scene=undefined;
         delete story.dataset.webgl;
+        story.dataset.noWebgl='';
       }
     }
     if(scene&&!reduced.matches)schedule();
@@ -230,5 +237,5 @@ export function initializeStory(story:HTMLElement){
     if(disposed){next.dispose();return}
     scene=next;
     schedule();
-  }).catch(()=>{}).finally(finishIntro);
+  }).catch(()=>{story.dataset.noWebgl=''}).finally(finishIntro);
 }

@@ -11,6 +11,7 @@ import type { Entity, Settings, StaffRole } from '../../lib/types';
 import { layoutTables } from './FloorDesigner';
 import { updateRestaurant } from './SettingsView';
 import { Btn, cx, Field, Toggle, useAction } from './ui';
+import { photoFor } from '../../lib/dish-photos';
 
 const steps = [
   { id: 'business', label: 'Business', icon: <Building2 size={16} /> },
@@ -63,13 +64,13 @@ export default function Onboarding() {
       const station = c.station && s.kitchenStations.includes(c.station) ? c.station : s.kitchenStations[0];
       const cat = { id: uid(), name: c.name, position: ci, station, color: '', deleted: false };
       rows.push(['category', cat]);
-      c.items.forEach(([n, price, diet], ii) => rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: '', price: toMinor(price, s.currency), tax_rate: s.tax.defaultRate, diet: diet ?? '', station: '', available: true, options: [], position: ii, image: '', deleted: false }]));
+      c.items.forEach(([n, price, diet], ii) => rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: '', price: toMinor(price, s.currency), tax_rate: s.tax.defaultRate, diet: diet ?? '', station: '', available: true, options: [], position: ii, image: photoFor(n), deleted: false }]));
     });
     const pins: [string, string][] = [];
     for (const t of validTeam) {
       const id = uid();
       pins.push([id, t.pin]);
-      rows.push(['staff', { id, name: t.name.trim(), role: t.role, color: ['#254a37', '#7a4b2a', '#3d5a80', '#8c3b4a', '#5b4b8a'][rows.length % 5], pin_hash: await hashPin(t.pin), active: true, sort: 0, deleted: false }]);
+      rows.push(['staff', { id, name: t.name.trim(), role: t.role, color: ['#254a37', '#7a4b2a', '#467758', '#8c3b4a', '#548164'][rows.length % 5], pin_hash: await hashPin(t.pin), active: true, sort: 0, deleted: false }]);
     }
     await updateRestaurant(restaurant.id, { name: name.trim(), settings: s });
     if (rows.length) await saveRows(rows);
@@ -102,6 +103,8 @@ export default function Onboarding() {
         {step === 1 && <>
           <h2>Region and tax</h2>
           <Field label="Country"><select value={country} onChange={(e) => applyCountry(e.target.value)}>{countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
+          <Toggle checked={s.tax.enabled !== false} onChange={(enabled) => setS({ ...s, tax: { ...s.tax, enabled } })} label={`Charge ${s.tax.label || 'tax'} on bills`} hint={`Turn off if you are not registered for ${s.tax.label || 'tax'}. You can change this later in Settings.`} />
+          {s.tax.enabled !== false && <>
           <div className="form-grid">
             <Field label="Tax name"><input value={s.tax.label} maxLength={20} onChange={(e) => setS({ ...s, tax: { ...s.tax, label: e.target.value } })} /></Field>
             <Field label="Default rate %"><input inputMode="decimal" value={s.tax.defaultRate / 100} onChange={(e) => setS({ ...s, tax: { ...s.tax, defaultRate: Math.round((Number(e.target.value) || 0) * 100) } })} /></Field>
@@ -110,6 +113,7 @@ export default function Onboarding() {
           </div>
           <div className="row"><button className={cx('chip', s.tax.mode === 'exclusive' && 'on')} onClick={() => setS({ ...s, tax: { ...s.tax, mode: 'exclusive' } })}>Menu prices exclude tax</button><button className={cx('chip', s.tax.mode === 'inclusive' && 'on')} onClick={() => setS({ ...s, tax: { ...s.tax, mode: 'inclusive' } })}>Menu prices include tax</button></div>
           {country === 'IN' && <Toggle checked={s.tax.split} onChange={(split) => setS({ ...s, tax: { ...s.tax, split } })} label="Show CGST and SGST separately" />}
+          </>}
         </>}
         {step === 2 && <>
           <h2>Your tables</h2>

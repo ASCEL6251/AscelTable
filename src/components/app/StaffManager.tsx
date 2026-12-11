@@ -11,7 +11,7 @@ import { initials } from './LockScreen';
 import { updateRestaurant } from './SettingsView';
 import { Btn, Confirm, cx, Empty, Field, Modal, Toggle, toast, useAction } from './ui';
 
-const colors = ['#254a37', '#7a4b2a', '#3d5a80', '#8c3b4a', '#5b4b8a', '#2f6f73', '#9a6b16', '#4a5d23'];
+const colors = ['#254a37', '#7a4b2a', '#467758', '#8c3b4a', '#548164', '#2f6f73', '#9a6b16', '#4a5d23'];
 
 function useLogins() {
   const rid = useData((s) => s.restaurant?.id);

@@ -56,7 +56,7 @@ export function Welcome({ clerk, me, refreshMe, onDevice, notice, onReset, onCan
   });
 
   return <div className="welcome">
-    <div className="welcome-art" aria-hidden="true"><img src="/dining.webp" alt="" />
+    <div className="welcome-art" aria-hidden="true"><img className="brand-watermark" src="/brand/ascelstack-light.svg" alt="" />
       <div className="auth-art-copy">
         <p className="auth-kicker"><i />Restaurant operations, in sync</p>
         <h2>Every table.<em>In service.</em></h2>

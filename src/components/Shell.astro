@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/skeleton.css';
 interface Props {title?:string; description?:string; theme?:string; safeArea?:boolean}
 const {title='AscelTable',description='Restaurant operations, floor plans and table ordering in one workspace.',theme='',safeArea=false}=Astro.props;
 ---
@@ -14,5 +15,25 @@ const {title='AscelTable',description='Restaurant operations, floor plans and ta
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>{title}</title>
 </head>
-<body class={theme}><slot /></body>
+<body class={theme}><slot />
+  <script>
+    // Images and video posters marked data-sk shimmer until they have loaded.
+    const settle = (box: Element) => box.classList.remove('sk-wait');
+    document.querySelectorAll<HTMLImageElement>('img[data-sk]').forEach((img) => {
+      const box = img.parentElement;
+      if (!box || (img.complete && img.naturalWidth)) return;
+      box.classList.add('sk-wait');
+      img.addEventListener('load', () => settle(box), { once: true });
+      img.addEventListener('error', () => settle(box), { once: true });
+    });
+    document.querySelectorAll<HTMLVideoElement>('video[data-sk][poster]').forEach((video) => {
+      const box = video.parentElement;
+      if (!box) return;
+      box.classList.add('sk-wait');
+      const probe = new Image();
+      probe.onload = probe.onerror = () => settle(box);
+      probe.src = video.poster;
+    });
+  </script>
+</body>
 </html>

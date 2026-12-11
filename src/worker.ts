@@ -54,6 +54,21 @@ async function serveMedia(request: Request, env: AppEnv, url: URL) {
   return new Response(head ? null : data.slice(start, end + 1), { status: 206, headers });
 }
 
+// Owner-uploaded dish photos from R2. Keys are <restaurant uuid>/<uuid>.<webp|jpg>; nothing else is served.
+const photoKey = /^\/photos\/([0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:webp|jpg))$/;
+async function servePhoto(request: Request, env: AppEnv, key: string) {
+  if (!env.PHOTOS) return new Response('Not found', { status: 404 });
+  const object = await env.PHOTOS.get(key);
+  if (!object) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  const headers = new Headers();
+  headers.set('Content-Type', key.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  headers.set('ETag', object.httpEtag);
+  headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  if (request.headers.get('If-None-Match') === object.httpEtag) return new Response(null, { status: 304, headers });
+  return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -65,6 +80,9 @@ export default {
       const response = await handleApi(request, env, ctx);
       return response.status === 101 ? response : securityHeaders(response, env, url.pathname);
     }
+    const photo = photoKey.exec(url.pathname);
+    if (photo && (request.method === 'GET' || request.method === 'HEAD')) return securityHeaders(await servePhoto(request, env, photo[1]), env, url.pathname);
+    if (url.pathname.startsWith('/photos/')) return new Response('Not found', { status: 404 });
     // Landing-page media: answer byte ranges so Safari and iOS can stream the video.
     if (url.pathname.startsWith('/media/') && (request.method === 'GET' || request.method === 'HEAD')) {
       return securityHeaders(await serveMedia(request, env, url), env, url.pathname);

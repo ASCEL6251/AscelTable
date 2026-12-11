@@ -10,11 +10,11 @@ import { toMinor } from '../lib/billing';
 import { normalizeSettings } from '../lib/settings';
 import { countries, menuTemplates } from '../lib/templates';
 import type { DeviceSession, Entity, Item, Order } from '../lib/types';
+import { photoFor } from '../lib/dish-photos';
 
 export const DEMO_ID = 'demo';
 
 // Demo dish photos (Wikimedia Commons, see /menu/credits.html) and short menu descriptions.
-const slugOf = (name: string) => name.toLowerCase().replace(/\s*\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const dishes: Record<string, { d: string; options?: [string, string, number][] }> = {
   'Paneer Tikka': { d: 'Cottage cheese, peppers and onion, marinated in hung curd and spices, charred in the tandoor.', options: [['Extras', 'Extra mint chutney', 20], ['Extras', 'Make it malai (creamy)', 40]] },
   'Veg Spring Roll': { d: 'Crisp rolls of cabbage, carrot and glass noodles, with sweet chilli dip.' },
@@ -44,7 +44,7 @@ export async function enterDemo() {
   const india = countries.find((c) => c.code === 'IN')!;
   const settings = normalizeSettings({
     business: NAME, currency: india.currency, locale: india.locale, timezone: india.timezone, taxIdLabel: india.taxIdLabel,
-    tax: { label: india.tax.label, defaultRate: india.tax.rate, split: india.tax.split, splitNames: india.tax.splitNames, mode: india.tax.mode },
+    tax: { enabled: true, label: india.tax.label, defaultRate: india.tax.rate, split: india.tax.split, splitNames: india.tax.splitNames, mode: india.tax.mode },
     features: { cashierDesk: true, kitchenDisplay: true, takeaway: true, delivery: true, askGuests: true },
   });
   await (await db()).put('restaurant', { id: DEMO_ID, name: NAME, slug: 'demo', settings, onboarded: true, status: 'active', plan: 'pro' });
@@ -66,7 +66,7 @@ export async function enterDemo() {
     c.items.forEach(([n, price, diet], ii) => {
       const look = dishes[n];
       const options = (look?.options ?? []).map(([group, name, extra]) => ({ id: uid(), group, name, price: toMinor(extra, settings.currency) }));
-      rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: look?.d ?? '', price: toMinor(price, settings.currency), tax_rate: settings.tax.defaultRate, diet: diet ?? '', station: '', available: true, options, position: ii, image: look ? `/menu/${slugOf(n)}.webp` : '', deleted: false }]);
+      rows.push(['item', { id: uid(), category_id: cat.id, name: n, short_code: '', description: look?.d ?? '', price: toMinor(price, settings.currency), tax_rate: settings.tax.defaultRate, diet: diet ?? '', station: '', available: true, options, position: ii, image: photoFor(n), deleted: false }]);
     });
   });
   [['Ravi', 'waiter', '#3d5a80'], ['Meera', 'waiter', '#8c3b4a'], ['Arjun', 'cashier', '#7a4b2a'], ['Chef Kabir', 'kitchen', '#a4552c']].forEach(([name, role, color], i) =>

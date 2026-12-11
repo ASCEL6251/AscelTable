@@ -7,6 +7,7 @@ import { useData, type State } from '../../client/store';
 import { checkTarget, qrKinds, type QrCode as Code, type QrKind } from '../../lib/qr';
 import { isTableKind, type Fixture } from '../../lib/types';
 import { Btn, Confirm, Empty, Field, Modal, Segmented, toast, Toggle, useAction } from './ui';
+import { ListSkeleton } from './Skeleton';
 
 const tablesOf = (s: State) => [...s.fixture.values()].filter((f) => !f.deleted && isTableKind(f.kind))
   .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
@@ -40,7 +41,7 @@ export default function QrManager() {
         <Btn variant="primary" onClick={() => setAdding(true)}><Plus size={16} /> New code</Btn>
       </div>
     </div>
-    {error ? <p className="notice">{error}</p> : !data ? <div className="loading-view">Loading…</div> : <>
+    {error ? <p className="notice">{error}</p> : !data ? <ListSkeleton rows={4} label="Loading QR codes" /> : <>
       {missing.length > 0 && <div className="callout row spread">
         <span><strong>{missing.length} table{missing.length > 1 ? 's' : ''} without a QR code</strong><small>One code per table, so you can tell which table a guest scanned from.</small></span>
         <Btn onClick={() => setBulk(true)}><QrCode size={16} /> Create table codes</Btn>

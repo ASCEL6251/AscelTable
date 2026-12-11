@@ -7,6 +7,7 @@ import { useSync } from '../../client/sync';
 import { lineTotal } from '../../lib/billing';
 import { Empty, Segmented, useMoney } from './ui';
 import { navigate } from './Workspace';
+import { ReportSkeleton } from './Skeleton';
 
 interface Report { bills: number; gross: number; tax: number; discount: number; guests: number; voids: number; days: { day: string; bills: number; total: number }[]; payments: { method: string; amount: number }[]; top_items: { name: string; qty: number; amount: number }[] }
 
@@ -73,7 +74,7 @@ export default function Dashboard() {
     </section>
     {owner && <>
       <div className="toolbar"><h2 className="section-title">Sales report</h2><Segmented size="sm" value={range} onChange={setRange} options={[['7', '7 days'], ['30', '30 days'], ['90', '90 days']]} /></div>
-      {error ? <p className="notice">{sync.network === 'offline' ? 'Reports need a connection. Today’s numbers above come from this device.' : error}</p> : !report ? <div className="loading-view">Loading report…</div> : !report.bills ? <Empty icon={<BarChart3 size={28} />} title="No paid bills in this period yet" /> : <>
+      {error ? <p className="notice">{sync.network === 'offline' ? 'Reports need a connection. Today’s numbers above come from this device.' : error}</p> : !report ? <ReportSkeleton /> : !report.bills ? <Empty icon={<BarChart3 size={28} />} title="No paid bills in this period yet" /> : <>
         <section className="stat-grid">
           <div className="stat"><small><Wallet size={14} /> Gross sales</small><strong>{fmt(report.gross)}</strong><span>{report.bills} bills</span>{series.length > 1 && <Spark values={series} />}</div>
           <div className="stat"><small><ReceiptText size={14} /> Bills</small><strong>{report.bills}</strong><span>avg {fmt(Math.round(report.gross / Math.max(1, report.bills)))}</span>{billSeries.length > 1 && <Spark values={billSeries} />}</div>

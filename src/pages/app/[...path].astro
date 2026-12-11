@@ -2,6 +2,7 @@
 // Static app shell: one HTML file serves every /app/* route so the service worker can cache it for offline use.
 import AppShell from '../../layouts/AppShell.astro';
 import App from '../../components/app/App';
+import '../../styles/skeleton.css';
 export const prerender = true;
 export function getStaticPaths() {
   const views = ['floor', 'orders', 'kitchen', 'cashier', 'bills', 'dashboard', 'menu', 'layout', 'staff', 'settings'];
@@ -9,5 +10,10 @@ export function getStaticPaths() {
 }
 ---
 <AppShell title="AscelTable">
-  <div id="app"><App client:only="react" /></div>
+  <div id="app"><App client:only="react">
+    <div slot="fallback" class="sk-app" role="status" aria-label="Opening AscelTable">
+      <aside class="sk-side"><div class="sk-brand"><img src="/mark.svg" alt="" width="30" height="30" /><span class="sk sk-line" style="width:90px"></span></div><span class="sk" style="height:30px;width:72%"></span><span class="sk" style="height:30px;width:60%"></span><span class="sk" style="height:30px;width:80%"></span><span class="sk" style="height:30px;width:54%"></span><span class="sk" style="height:30px;width:66%"></span><span class="sk" style="height:30px;width:58%"></span><span class="sk" style="height:30px;width:70%"></span></aside>
+      <main class="sk-main"><div class="sk-head"><span class="sk sk-title"></span><span class="sk" style="width:96px;height:36px;border-radius:10px"></span></div><div class="sk-cards"><div class="sk-card"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;height:10px"></span></div><div class="sk-card"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;height:10px"></span></div><div class="sk-card"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;height:10px"></span></div><div class="sk-card"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;height:10px"></span></div><div class="sk-card"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;height:10px"></span></div><div class="sk-card"><span class="sk" style="width:34px;height:34px;border-radius:9px"></span><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;height:10px"></span></div></div><div class="sk-list"><div class="sk-row"><span class="sk" style="width:36px;height:36px;border-radius:10px"></span><div class="sk-grow sk-stack" style="gap:7px"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:32%;height:10px"></span></div></div><div class="sk-row"><span class="sk" style="width:36px;height:36px;border-radius:10px"></span><div class="sk-grow sk-stack" style="gap:7px"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:32%;height:10px"></span></div></div><div class="sk-row"><span class="sk" style="width:36px;height:36px;border-radius:10px"></span><div class="sk-grow sk-stack" style="gap:7px"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:32%;height:10px"></span></div></div><div class="sk-row"><span class="sk" style="width:36px;height:36px;border-radius:10px"></span><div class="sk-grow sk-stack" style="gap:7px"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:32%;height:10px"></span></div></div></div></main>
+    </div>
+  </App></div>
 </AppShell>

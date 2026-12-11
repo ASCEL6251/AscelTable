@@ -27,8 +27,9 @@ export const defaultSettings: Settings = {
   currency: 'INR', locale: 'en-IN', timezone: 'Asia/Kolkata',
   legalName: '', address: '', phone: '', email: '', taxId: '', taxIdLabel: 'GSTIN',
   businessType: 'restaurant',
-  tax: { mode: 'exclusive', defaultRate: 500, split: true, splitNames: ['CGST', 'SGST'], label: 'GST' },
+  tax: { enabled: true, mode: 'exclusive', defaultRate: 500, split: true, splitNames: ['CGST', 'SGST'], label: 'GST' },
   serviceCharge: 0, roundOff: true, billFooter: 'Thank you for dining with us!', billHeader: '',
+  bill: { template: 'thermal-80', staffPick: true, autoPrint: false, showGuestCount: false },
   paymentMethods: ['cash', 'upi', 'card'],
   features: { guestOrders: true, kitchenDisplay: true, cashierDesk: false, takeaway: true, delivery: false, askGuests: true, autoSendKot: false, pinEveryAction: false },
   permissions: {
@@ -49,6 +50,7 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     ...defaultSettings, ...s,
     tax: { ...defaultSettings.tax, ...(s.tax ?? {}) },
+    bill: { ...defaultSettings.bill, ...(s.bill ?? {}) },
     features: { ...defaultSettings.features, ...(s.features ?? {}) },
     manager: { ...defaultSettings.manager, ...(s.manager ?? {}) },
     permissions: {
