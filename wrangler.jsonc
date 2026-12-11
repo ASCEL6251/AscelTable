@@ -11,6 +11,10 @@
     { "pattern": "www.asceltable.com", "custom_domain": true }
   ],
   "workers_dev": true,
+  // Run the Worker next to the database (InsForge, AWS Singapore). From Cloudflare's Mumbai edge the
+  // direct path dropped packets: database calls took 0.1-5 s. Placed in Singapore they take ~15-250 ms.
+  // Static files are still served from the edge nearest the guest.
+  "placement": { "region": "aws:ap-southeast-1" },
   "preview_urls": false,
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // Housekeeping: prune idempotency keys, expired pairing codes and old info events.
