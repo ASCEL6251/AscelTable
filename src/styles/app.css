@@ -386,7 +386,7 @@ button.cat{width:100%;padding:9px 10px;font-weight:600;text-align:left;display:f
 .auth-page,.welcome,.lock,.plan-screen,.onboarding{
   --lf-deep:#101e18;--lf-forest:#1d3a2d;--lf-moss:#385d48;--lf-cream:#f4f4e5;--lf-mint:#c6e0ae;--lf-lime:#e0e8b8;
   --bg:#f6f4ea;--surface:#fffef7;--surface-2:#efede0;--hover:#ecebdd;--active:#e4e6d4;--ink:#1d2b23;--ink-2:#3a4a40;--muted:#5d6b62;--faint:#8a968d;
-  --line:#e2e0d0;--line-2:#d3d3c0;--green:#263c31;--green-2:#1d3a2d;--green-soft:#e8eedb;--lime:#e0e8b8;--navy:#101e18;--r:9px;--r-sm:7px;
+  --line:#e2e0d0;--line-2:#d3d3c0;--green:#263c31;--on-green:#fffef7;--green-2:#1d3a2d;--green-soft:#e8eedb;--lime:#e0e8b8;--navy:#101e18;--r:9px;--r-sm:7px;
   font-family:"DM Sans",Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 :is(.auth-page,.welcome,.lock,.plan-screen,.onboarding) :is(h1,h2){letter-spacing:-.035em}
 :is(.auth-page,.welcome,.lock,.plan-screen,.onboarding) .btn{border-radius:7px;font-weight:700}
