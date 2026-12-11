@@ -19,6 +19,8 @@ export interface AppEnv {
   CLERK_FRONTEND_API: string;
   CLERK_PUBLISHABLE_KEY: string;
   DEVICE_TOKEN_PEPPER: string;
+  /** 32 random bytes, base64: AES-256-GCM key for customer names and phones. Never rotate without re-encrypting. */
+  CUSTOMER_DATA_KEY?: string;
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
 }

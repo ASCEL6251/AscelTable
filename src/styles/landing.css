@@ -33,12 +33,13 @@ html.nav-locked{overflow:hidden}
 .nav-shell.is-scrolled .nav-progress{opacity:.9}
 
 .nav-dots{display:none;position:relative;z-index:3;width:44px;height:44px;border:1px solid #c6e0ae33;border-radius:13px;background:#ffffff0d;place-items:center;transition:background .25s,transform .2s}
-.nav-dots i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:5px;background:#eef5e8;transition:transform .45s var(--ease-out),width .45s var(--ease-out),height .45s var(--ease-out),border-radius .45s,opacity .3s}
-.nav-dots i:nth-child(1){transform:translateY(-8px)}
-.nav-dots i:nth-child(3){transform:translateY(8px)}
-.nav-dots:hover{background:#c6e0ae26}
-.nav-dots:active{transform:scale(.92)}
-.nav-shell.is-open .nav-dots i{width:20px;height:2px;margin:-1px -10px;border-radius:2px}
+/* Closed: a small dining table (top + two legs) drawn from the three spans. Open: they fold into an ✕. */
+.nav-dots i{position:absolute;left:50%;top:50%;background:#eef5e8;border-radius:2px;transition:transform .45s var(--ease-out),width .45s var(--ease-out),height .45s var(--ease-out),margin .45s var(--ease-out),border-radius .45s,opacity .3s}
+.nav-dots i:nth-child(1){width:22px;height:4px;margin:-7px 0 0 -11px;border-radius:2.5px}
+.nav-dots i:nth-child(2),.nav-dots i:nth-child(3){width:2.5px;height:11px;margin:-3px 0 0 -8px;border-radius:0 0 1.5px 1.5px;background:#c6e0ae}
+.nav-dots i:nth-child(3){margin-left:5.5px}
+.nav-dots:hover i:nth-child(1){transform:translateY(-1px)}
+.nav-shell.is-open .nav-dots i{width:20px;height:2px;margin:-1px 0 0 -10px;border-radius:2px;background:#eef5e8}
 .nav-shell.is-open .nav-dots i:nth-child(1){transform:rotate(45deg)}
 .nav-shell.is-open .nav-dots i:nth-child(2){opacity:0;transform:scaleX(0)}
 .nav-shell.is-open .nav-dots i:nth-child(3){transform:rotate(-45deg)}

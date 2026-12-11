@@ -11,6 +11,7 @@ import { checkPassword, hashPassword, issueStaffToken, STAFF_KEEP_HOURS, passwor
 import { normalizeSettings } from '../lib/settings';
 import { checkTarget, newQrCode } from '../lib/qr';
 import { validPhoto } from '../lib/dish-photos';
+import { openRow, sealRow } from './fieldcrypt';
 import type { ActorRole, Entity, Settings, StaffRole } from '../lib/types';
 
 type Ctx = { request: Request; env: AppEnv; exec: ExecutionContext; url: URL; ip: string; params: Record<string, string> };
@@ -405,7 +406,8 @@ route('POST', '/sync/push', async (c) => {
   let acked: string[] = [];
   if (accepted.length) {
     const result = await rpc<{ acked: string[]; rejected: { op_id: string; error: string }[] }>(c.env, 'app_apply_ops', {
-      p_restaurant: device.restaurant_id, p_ops: accepted.map(({ op_id, entity, row }) => ({ op_id, entity, row })),
+      p_restaurant: device.restaurant_id,
+      p_ops: await Promise.all(accepted.map(async ({ op_id, entity, row }) => ({ op_id, entity, row: await sealRow(c.env, device.restaurant_id, entity, row) }))),
     });
     acked = result.acked;
     for (const r of result.rejected) rejected.push({ op_id: r.op_id, code: 'invalid', error: r.error, retry: false });
@@ -426,6 +428,7 @@ route('GET', '/sync/pull', async (c) => {
   const result = await rpc<{ rows: { e: string; d: Record<string, unknown> }[]; rev: number; more: boolean }>(c.env, 'app_pull', {
     p_restaurant: device.restaurant_id, p_since: since, p_limit: lim, p_private: false, p_history_days: days,
   });
+  result.rows = await Promise.all(result.rows.map(async (r) => ({ e: r.e, d: await openRow(c.env, device.restaurant_id, r.e, r.d) })));
   return json(result);
 });
 
@@ -434,7 +437,7 @@ route('POST', '/sync/rows', async (c) => {
   const device = await requireDevice(c);
   const input = await body(c, z.object({ entity: z.enum(entityList as [Entity, ...Entity[]]), ids: z.array(uuid).min(1).max(100) }), 20_000);
   const rows = await select<Record<string, unknown>>(c.env, tables[input.entity], `restaurant_id=eq.${device.restaurant_id}&id=in.(${input.ids.join(',')})&limit=100`);
-  return json({ rows: rows.map(({ restaurant_id: _r, ...rest }) => rest) });
+  return json({ rows: await Promise.all(rows.map(({ restaurant_id: _r, ...rest }) => openRow(c.env, device.restaurant_id, input.entity, rest))) });
 });
 
 route('GET', '/restaurants/:rid/team', async (c) => {
