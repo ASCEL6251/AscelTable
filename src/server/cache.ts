@@ -57,7 +57,14 @@ function kv(env: AppEnv): Cache {
 
 /** Never lets a cache outage take the app down: failures degrade to "miss". */
 function resilient(primary: Cache, fallback: Cache): Cache {
-  const guard = async <T>(a: () => Promise<T>, b: () => Promise<T>) => { try { return await a(); } catch { return b(); } };
+  const guard = async <T>(a: () => Promise<T>, b: () => Promise<T>) => {
+    const started = Date.now();
+    try { return await a(); } catch (e) {
+      // Visible in Workers Logs, so a slow or failing Redis shows up instead of silently costing latency.
+      console.warn(JSON.stringify({ event: 'redis_fallback', ms: Date.now() - started, error: e instanceof Error ? e.name + ': ' + e.message.slice(0, 120) : String(e) }));
+      return b();
+    }
+  };
   return {
     get: (k) => guard(() => primary.get(k), () => fallback.get(k)),
     set: (k, v, t) => guard(() => primary.set(k, v, t), () => fallback.set(k, v, t)),
